@@ -34,3 +34,24 @@ describe("yahoo", () => {
     expect(quote.change).toBeCloseTo(9.03);
   });
 });
+
+describe("yahoo 24시간 상품", () => {
+  it("일봉이 자정(UTC)에 찍히고 현재 시각이 20시간 뒤여도 같은 날이면 직전 봉이 전일 종가", async () => {
+    const day = 86400;
+    const t0 = Date.parse("2026-12-07T00:00:00Z") / 1000;
+    const body = {
+      chart: {
+        result: [
+          {
+            meta: { regularMarketPrice: 1319.16, regularMarketTime: t0 + day + 20 * 3600 + 300, gmtoffset: 0 },
+            timestamp: [t0, t0 + day],
+            indicators: { quote: [{ close: [1312.5, 1319.16] }] },
+          },
+        ],
+      },
+    };
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(body)));
+    const { quote } = await yahooDaily("KRW=X");
+    expect(quote.prevClose).toBe(1312.5);
+  });
+});
