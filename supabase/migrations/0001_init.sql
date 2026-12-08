@@ -64,3 +64,7 @@ create table if not exists public.kis_token (
 );
 
 alter table public.kis_token enable row level security;
+
+-- 4) 새 테이블을 Data API에 노출 (Supabase 2026-10-30 변경 이후 필수: 자동 GRANT 없음)
+grant select, insert, update, delete on public.watchlist_items to authenticated;
+grant all on public.watchlist_items, public.kis_token to service_role;
