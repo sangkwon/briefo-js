@@ -56,3 +56,17 @@ describe("KIS client", () => {
     await expect(kisGet("/x", "TR", {})).rejects.toMatchObject({ code: "NO_CREDENTIALS" });
   });
 });
+
+describe("속도 제한", () => {
+  it("호출 간격을 고르게 벌린다", async () => {
+    const times = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+      if (String(url).endsWith("/oauth2/tokenP")) return json({ access_token: "T", expires_in: 86400 });
+      times.push(Date.now());
+      return json({ rt_cd: "0", output: {} });
+    });
+    await Promise.all([1, 2, 3, 4].map((i) => kisGet(`/p${i}`, "TR", {})));
+    const gaps = times.slice(1).map((t, i) => t - times[i]);
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(100);
+  });
+});
