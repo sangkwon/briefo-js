@@ -97,3 +97,39 @@ describe("분봉/일봉", () => {
     expect(s.map((p) => p.v)).toEqual([1, 2]);
   });
 });
+
+import { lastDomesticStockSession, lastDomesticIndexSession, noTradesToday } from "@/lib/kis/parse";
+
+describe("장 시작 전 처리", () => {
+  it("고가·거래량 0이면 오늘 체결 없음", () => {
+    expect(noTradesToday({ price: 187000, high: 0, volume: 0 })).toBe(true);
+    expect(noTradesToday({ price: 187000, high: 188000, volume: 10 })).toBe(false);
+  });
+  it("종목: 거래 없는 오늘 행은 건너뛰고 직전 거래일", () => {
+    const r = lastDomesticStockSession([
+      { stck_bsop_date: "20261209", stck_clpr: "187000", acml_vol: "0", prdy_vrss: "0", prdy_vrss_sign: "3", prdy_ctrt: "0.00" },
+      { stck_bsop_date: "20261208", stck_clpr: "187000", acml_vol: "1000", prdy_vrss: "-2000", prdy_vrss_sign: "5", prdy_ctrt: "-1.06", stck_hgpr: "190000", stck_lwpr: "186000" },
+    ]);
+    expect(r.date).toBe("20261208");
+    expect(r.quote).toMatchObject({ price: 187000, change: -2000, changePct: -1.06, prevClose: 189000 });
+  });
+  it("지수: 직전 거래일과 일봉", () => {
+    const r = lastDomesticIndexSession([
+      { stck_bsop_date: "20261208", bstp_nmix_prpr: "5328.41", bstp_nmix_prdy_vrss: "12.3", prdy_vrss_sign: "2", bstp_nmix_prdy_ctrt: "0.23", acml_vol: "100" },
+      { stck_bsop_date: "20261205", bstp_nmix_prpr: "5316.11", bstp_nmix_prdy_vrss: "1", prdy_vrss_sign: "2", bstp_nmix_prdy_ctrt: "0.02", acml_vol: "100" },
+    ]);
+    expect(r.quote).toMatchObject({ price: 5328.41, change: 12.3, prevClose: 5316.11 });
+    expect(r.series.map((p) => p.v)).toEqual([5316.11, 5328.41]);
+  });
+  it("분봉은 정규장(09:00~15:30)만", () => {
+    const s = parseDomesticMinuteBars(
+      [
+        { stck_bsop_date: "20261208", stck_cntg_hour: "195900", stck_prpr: "1" },
+        { stck_bsop_date: "20261208", stck_cntg_hour: "153000", stck_prpr: "2" },
+        { stck_bsop_date: "20261208", stck_cntg_hour: "085900", stck_prpr: "3" },
+      ],
+      "20261208",
+    );
+    expect(s.map((p) => p.v)).toEqual([2]);
+  });
+});
