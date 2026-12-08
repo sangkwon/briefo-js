@@ -65,9 +65,9 @@ npm run dev                  # http://localhost:3000
 npm test                     # 단위 테스트
 ```
 
-## 해외지수 코드 확인 필요
+## 해외지수 코드
 
-`lib/catalog.js`의 KIS 해외지수 코드(`SPX`, `NDX`, `.DJI`, `SOX`, 환율 `FX@KRW`)는 실제 키로 아직 확인하지 않았습니다. 틀리면 해당 카드는 자동으로 야후 값으로 표시됩니다(출처 "Yahoo"). KIS 해외지수 마스터(`frgn_code.mst`)로 코드를 확인해 고치면 됩니다.
+`lib/catalog.js`의 KIS 해외지수 코드(`SPX`, `NDX`, `.DJI`, `SOX`, 환율 `FX@KRW`)는 실제 키로 조회해 확인했습니다(2026-12-09). KIS 조회가 실패하면 해당 카드는 자동으로 야후 값으로 표시됩니다(출처 "Yahoo").
 
 ## 주의
 
