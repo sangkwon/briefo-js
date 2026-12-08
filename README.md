@@ -1,0 +1,74 @@
+# Briefo.js
+
+국내·해외 시세 대시보드와 시세 API. 로그인한 사용자마다 관심종목을 따로 관리합니다.
+[stock-viewer](https://github.com/sangkwon/stock-viewer)(Python·KRX·Slack)를 Next.js로 새로 만든 버전이고, Slack 리포트는 없습니다.
+
+- **데이터**: 한국투자증권 Open API(KIS). KIS에 없는 항목(금·브렌트유·미국채 금리, KIS 조회 실패 시 해외지수)만 야후 파이낸스로 보조합니다. 카드 오른쪽 아래에 출처가 표시됩니다.
+- **인증·DB**: Supabase (이메일 로그인 링크, Postgres + RLS)
+- **배포**: Vercel (서울 리전 `icn1`)
+
+## 화면과 API
+
+| 경로 | 인증 | 내용 |
+|---|---|---|
+| `/` | 로그인 | 대시보드: 국내 지수(+시장 순매수), 국내/해외 관심종목, 해외 지수, 글로벌 지표. 5분마다 갱신 |
+| `/login` | – | 이메일로 로그인 링크 받기 |
+| `GET /api/quotes` | 로그인 | 대시보드 JSON (공통 섹션 + 본인 관심종목) |
+| `GET/POST/PUT/DELETE /api/watchlist` | 로그인 | 관심종목 조회/추가(`{market:"KR"|"US", symbol}`)/정렬(`{ids}`)/삭제(`?id=`) |
+| `GET /api/plain` | 없음 | 스크립트·AI 에이전트용 평문 시세 (기본 관심종목 기준, 순매수 제외) |
+
+관심종목 추가 시 KIS 종목정보 API로 코드를 확인하고 이름을 붙입니다. 국내는 6자리 코드, 미국은 티커(NAS→NYS→AMS 순으로 거래소 탐색).
+
+## 구조
+
+```
+app/                 페이지와 API 라우트 (Next.js 16 App Router)
+proxy.js             세션 갱신 + 비로그인 페이지 요청을 /login 으로
+lib/kis/client.js    KIS 토큰·호출 제한·재시도
+lib/kis/quotes.js    KIS 시세 API 래퍼 (국내/해외 현재가, 분봉, 일봉, 투자자, 종목정보)
+lib/kis/parse.js     KIS 응답 → 공통 시세 형태 (테스트 대상)
+lib/market.js        카드 조립, 캐시
+lib/catalog.js       공통 섹션(지수·지표) 목록, 기본 관심종목
+supabase/migrations  DB 스키마 (관심종목, KIS 토큰 공유 테이블)
+```
+
+### KIS 호출에 관한 메모
+
+- 접근 토큰은 24시간 유효하고 발급은 1분에 1회로 제한됩니다. 서버리스 인스턴스마다 새로 받지 않도록 Supabase `kis_token` 테이블(서버 전용)에 공유합니다.
+- 초당 호출 제한(실전 20건/초)을 넘지 않게 인스턴스당 15건/초(`KIS_MAX_PER_SEC`)로 묶고, `EGW00201`은 재시도합니다.
+- 전일 대비는 KIS가 주는 값을 그대로 씁니다. stock-viewer에서 야후 전일 종가 보정에 쓰던 로직은 필요 없습니다.
+- 종목 시세는 60초, 분봉은 3분, 순매수는 5분, 해외 일봉은 5분 캐시합니다. 조회 실패 시 직전 값이 있으면 "지연"으로 표시합니다.
+
+## 설정
+
+### 1. Supabase
+
+1. Vercel 프로젝트 → **Storage / Marketplace → Supabase** 연결(환경변수 자동 등록) 또는 supabase.com에서 프로젝트 생성 후 키를 직접 등록
+2. Supabase 대시보드 **SQL Editor**에 `supabase/migrations/0001_init.sql` 내용을 붙여 넣어 실행
+3. **Authentication → URL Configuration**
+   - Site URL: `https://<배포주소>`
+   - Redirect URLs: `https://<배포주소>/auth/callback`, `http://localhost:3000/auth/callback`
+4. (권장) 혼자 또는 지인만 쓸 거면 `ALLOWED_EMAILS` 지정
+
+Supabase 기본 메일 발송은 시간당 몇 통으로 제한됩니다. 사용자가 늘면 Authentication → SMTP 설정을 하세요.
+
+### 2. 환경변수
+
+`.env.example` 참고. 로컬은 `.env.local`, Vercel은 프로젝트 환경변수에 넣습니다. 비밀값은 커밋하지 않습니다.
+
+### 3. 로컬 실행
+
+```bash
+npm install
+cp .env.example .env.local   # 값 채우기
+npm run dev                  # http://localhost:3000
+npm test                     # 단위 테스트
+```
+
+## 해외지수 코드 확인 필요
+
+`lib/catalog.js`의 KIS 해외지수 코드(`SPX`, `NDX`, `.DJI`, `SOX`, 환율 `FX@KRW`)는 실제 키로 아직 확인하지 않았습니다. 틀리면 해당 카드는 자동으로 야후 값으로 표시됩니다(출처 "Yahoo"). KIS 해외지수 마스터(`frgn_code.mst`)로 코드를 확인해 고치면 됩니다.
+
+## 주의
+
+투자 조언이 아닌 개인용 참고 도구입니다. 시세는 지연·누락될 수 있습니다.
