@@ -36,4 +36,22 @@ describe("format", () => {
     expect(text).toContain("KR_INDEX|KOSPI|0001|5,006.03|+297.49|+6.32|4,708.54|4,885.39|5,063.02|-|OPEN|kis");
     expect(text).toContain("KR_STOCK|X|000000|ERROR|실패 사유");
   });
+  it("plain 투자자 순매수 섹션", () => {
+    const text = plainText({
+      asOf: "2026-12-09T05:00:00Z",
+      krIndexes: [],
+      flows: {
+        markets: [{ name: "KOSPI", symbol: "KSP", rows: [{ date: "20261209", basis: "intraday", foreign: -953800, institution: -339200, individual: 342900 }] }],
+        stocks: [
+          { name: "삼성전자", symbol: "005930", rows: [{ date: "20261209", basis: "est@14:30", foreign: -227100, institution: 2700, individual: null }, { date: "20261208", basis: "final", foreign: -30, institution: 0, individual: 30 }] },
+          { name: "Y", symbol: "111111", error: "실패" },
+        ],
+      },
+    });
+    expect(text).toContain("FIELDS_FLOW section|name|symbol|date|basis|foreign|institution|individual|source");
+    expect(text).toContain("FLOW_MARKET|KOSPI|KSP|2026-12-09|intraday|-9,538|-3,392|+3,429|kis");
+    expect(text).toContain("FLOW_STOCK|삼성전자|005930|2026-12-09|est@14:30|-2,271|+27|-|kis");
+    expect(text).toContain("FLOW_STOCK|삼성전자|005930|2026-12-08|final|0|0|0|kis");
+    expect(text).toContain("FLOW_STOCK|Y|111111|ERROR|실패");
+  });
 });
