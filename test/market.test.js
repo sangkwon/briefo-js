@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { krState, usState } from "@/lib/market";
+import { krState, usState, usRegularOpen, usRegularClose, usSessionMarks } from "@/lib/market";
 import { plainText, fmtEok } from "@/lib/format";
 
 describe("장 상태", () => {
@@ -53,5 +53,31 @@ describe("format", () => {
     expect(text).toContain("FLOW_STOCK|삼성전자|005930|2026-12-09|est@14:30|-2,271|+27|-|kis");
     expect(text).toContain("FLOW_STOCK|삼성전자|005930|2026-12-08|final|0|0|0|kis");
     expect(text).toContain("FLOW_STOCK|Y|111111|ERROR|실패");
+  });
+});
+
+describe("미국 정규장 시작 세로선", () => {
+  const t = (iso) => Date.parse(iso);
+  const pts = (...isos) => isos.map((iso) => ({ t: t(iso), v: 1 }));
+  it("겨울(EST): 09:30 ET = 14:30Z", () => {
+    expect(usRegularOpen(pts("2026-12-10T02:00:00Z", "2026-12-10T16:45:00Z"))).toBe(t("2026-12-10T14:30:00Z"));
+  });
+  it("여름(EDT): 09:30 ET = 13:30Z", () => {
+    expect(usRegularOpen(pts("2026-07-15T02:00:00Z", "2026-07-15T18:00:00Z"))).toBe(t("2026-07-15T13:30:00Z"));
+  });
+  it("장 시작 전에 끝난 시계열이면 null", () => {
+    expect(usRegularOpen(pts("2026-12-10T02:00:00Z", "2026-12-10T14:00:00Z"))).toBeNull();
+  });
+  it("빈 시계열이면 null", () => {
+    expect(usRegularOpen([])).toBeNull();
+    expect(usSessionMarks([])).toEqual([]);
+  });
+  it("마감(16:00 ET): 겨울 21:00Z, 여름 20:00Z", () => {
+    expect(usRegularClose(pts("2026-12-10T02:00:00Z", "2026-12-11T00:00:00Z"))).toBe(t("2026-12-10T21:00:00Z"));
+    expect(usRegularClose(pts("2026-07-15T02:00:00Z", "2026-07-15T23:00:00Z"))).toBe(t("2026-07-15T20:00:00Z"));
+  });
+  it("장중이면 시작선만, 애프터마켓까지 있으면 시작·마감 둘 다", () => {
+    expect(usSessionMarks(pts("2026-12-10T02:00:00Z", "2026-12-10T16:45:00Z"))).toEqual([t("2026-12-10T14:30:00Z")]);
+    expect(usSessionMarks(pts("2026-12-10T02:00:00Z", "2026-12-11T00:00:00Z"))).toEqual([t("2026-12-10T14:30:00Z"), t("2026-12-10T21:00:00Z")]);
   });
 });

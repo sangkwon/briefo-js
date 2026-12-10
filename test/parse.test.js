@@ -8,6 +8,7 @@ import {
   parseOverseasIndex,
   parseDomesticMinuteBars,
   parseOverseasMinuteBars,
+  overseasNextKey,
   parseDailyBars,
 } from "@/lib/kis/parse";
 
@@ -88,6 +89,32 @@ describe("분봉/일봉", () => {
       { tymd: "20261204", kymd: "20261205", khms: "055500", last: "9" },
     ];
     expect(parseOverseasMinuteBars(rows).map((p) => p.v)).toEqual([10.4, 10.5]);
+  });
+  it("해외 분봉: 하루 틀린 날짜를 행 순서로 보정", () => {
+    const now = Date.parse("2026-12-10T16:30:00Z"); // KST 12-11 01:30
+    const rows = [
+      { tymd: "20261210", kymd: "20261211", khms: "012500", last: "4" },
+      { tymd: "20261210", kymd: "20261210", khms: "200000", last: "3" },
+      { tymd: "20261210", kymd: "20261209", khms: "195500", last: "2" }, // 실제 12-10 19:55
+      { tymd: "20261210", kymd: "20261210", khms: "195000", last: "1" },
+    ];
+    const s = parseOverseasMinuteBars(rows, now);
+    expect(s.map((p) => p.v)).toEqual([1, 2, 3, 4]);
+    expect(new Date(s[1].t).toISOString()).toBe("2026-12-10T10:55:00.000Z");
+    expect(s.at(-1).t - s[0].t).toBe((5 * 60 + 35) * 60000);
+  });
+  it("해외 분봉: 최신 행 날짜가 미래로 틀리면 현재 시각 기준으로 당긴다", () => {
+    const now = Date.parse("2026-12-10T16:30:00Z");
+    const rows = [{ tymd: "20261210", kymd: "20261212", khms: "012500", last: "1" }, { tymd: "20261210", kymd: "20261211", khms: "012000", last: "1" }];
+    expect(new Date(parseOverseasMinuteBars(rows, now)[1].t).toISOString()).toBe("2026-12-10T16:25:00.000Z");
+  });
+  it("해외 분봉 다음 페이지 키: 가장 오래된 행의 날짜가 틀려도 보정한 현지 시각", () => {
+    const now = Date.parse("2026-12-10T16:30:00Z");
+    const rows = [
+      { tymd: "20261210", xymd: "20261210", xhms: "060000", kymd: "20261210", khms: "200000", last: "2" },
+      { tymd: "20261210", xymd: "20261209", xhms: "055500", kymd: "20261209", khms: "195500", last: "1" },
+    ];
+    expect(overseasNextKey(rows, now)).toBe("20261210055500");
   });
   it("일봉 오름차순", () => {
     const s = parseDailyBars([

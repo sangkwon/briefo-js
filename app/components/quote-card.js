@@ -2,6 +2,9 @@ import Sparkline from "./sparkline";
 import { fmtNumber, fmtSigned, fmtEok, digitsFor } from "@/lib/format";
 import styles from "./dashboard.module.css";
 
+// 분봉 사이가 이보다 벌어지면 체결 없는 구간으로 보고 선을 끊는다 (해외 5분봉 기준 봉 2개 이상 빠짐)
+const INTRADAY_GAP_MS = 15 * 60 * 1000;
+
 const FLOWS = [
   ["foreign", "외"],
   ["institution", "기"],
@@ -35,7 +38,7 @@ export default function QuoteCard({ card }) {
       <div className={`${styles.change} num`} style={{ color }}>
         {fmtSigned(card.change, d)} ({fmtSigned(card.changePct, 2)}%)
       </div>
-      <Sparkline series={card.series} baseline={baseline} color={color} />
+      <Sparkline series={card.series} baseline={baseline} marks={card.marks} color={color} gapMs={card.seriesKind === "intraday" ? INTRADAY_GAP_MS : 0} />
       {card.investors && (
         <div className={`${styles.flows} num`} title={`${card.investors.date} 기준 순매수`}>
           {FLOWS.map(([key, label]) => (
