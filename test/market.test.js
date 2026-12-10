@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { krState, usState, usRegularOpen } from "@/lib/market";
+import { krState, usState, usRegularOpen, usRegularClose, usSessionMarks } from "@/lib/market";
 import { plainText, fmtEok } from "@/lib/format";
 
 describe("장 상태", () => {
@@ -70,5 +70,14 @@ describe("미국 정규장 시작 세로선", () => {
   });
   it("빈 시계열이면 null", () => {
     expect(usRegularOpen([])).toBeNull();
+    expect(usSessionMarks([])).toEqual([]);
+  });
+  it("마감(16:00 ET): 겨울 21:00Z, 여름 20:00Z", () => {
+    expect(usRegularClose(pts("2026-12-10T02:00:00Z", "2026-12-11T00:00:00Z"))).toBe(t("2026-12-10T21:00:00Z"));
+    expect(usRegularClose(pts("2026-07-15T02:00:00Z", "2026-07-15T23:00:00Z"))).toBe(t("2026-07-15T20:00:00Z"));
+  });
+  it("장중이면 시작선만, 애프터마켓까지 있으면 시작·마감 둘 다", () => {
+    expect(usSessionMarks(pts("2026-12-10T02:00:00Z", "2026-12-10T16:45:00Z"))).toEqual([t("2026-12-10T14:30:00Z")]);
+    expect(usSessionMarks(pts("2026-12-10T02:00:00Z", "2026-12-11T00:00:00Z"))).toEqual([t("2026-12-10T14:30:00Z"), t("2026-12-10T21:00:00Z")]);
   });
 });
