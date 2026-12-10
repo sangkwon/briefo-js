@@ -2,7 +2,7 @@ import { splitAtGaps } from "@/lib/series";
 
 // 작은 SVG 선 그래프. baseline(전일 종가 등)은 점선으로 표시.
 // gapMs를 주면 그보다 긴 공백(체결 없는 구간)은 선을 잇지 않는다. 홀로 남은 점은 작은 점으로 그린다.
-export default function Sparkline({ series, baseline, color, gapMs = 0, width = 220, height = 48 }) {
+export default function Sparkline({ series, baseline, color, gapMs = 0, marks = [], width = 220, height = 48 }) {
   if (!series || series.length < 2) return <div style={{ height }} />;
   const values = series.map((p) => p.v);
   if (baseline !== null && baseline !== undefined) values.push(baseline);
@@ -22,6 +22,11 @@ export default function Sparkline({ series, baseline, color, gapMs = 0, width = 
       {baseline !== null && baseline !== undefined && (
         <line x1="0" x2={width} y1={y(baseline)} y2={y(baseline)} stroke="var(--muted)" strokeDasharray="3 3" strokeWidth="1" opacity="0.6" />
       )}
+      {(marks || [])
+        .filter((m) => m >= t0 && m <= series.at(-1).t)
+        .map((m) => (
+          <line key={m} x1={x(m)} x2={x(m)} y1="0" y2={height} stroke="var(--muted)" strokeWidth="1" opacity="0.5" vectorEffect="non-scaling-stroke" />
+        ))}
       <path d={d} fill="none" stroke={color} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );

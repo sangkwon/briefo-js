@@ -38,7 +38,7 @@ export default function QuoteCard({ card }) {
       <div className={`${styles.change} num`} style={{ color }}>
         {fmtSigned(card.change, d)} ({fmtSigned(card.changePct, 2)}%)
       </div>
-      <Sparkline series={card.series} baseline={baseline} color={color} gapMs={card.seriesKind === "intraday" ? INTRADAY_GAP_MS : 0} />
+      <Sparkline series={card.series} baseline={baseline} marks={card.marks} color={color} gapMs={card.seriesKind === "intraday" ? INTRADAY_GAP_MS : 0} />
       {card.investors && (
         <div className={`${styles.flows} num`} title={`${card.investors.date} 기준 순매수`}>
           {FLOWS.map(([key, label]) => (
