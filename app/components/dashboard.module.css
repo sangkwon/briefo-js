@@ -1,6 +1,8 @@
 .wrap { max-width: 1200px; margin: 0 auto; padding: 20px 20px 60px; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
 .logo { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.brand { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.version { font-size: 11px; color: var(--flat); opacity: 0.8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .meta { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
 .btn { padding: 6px 12px; border: 1px solid var(--border); background: var(--card); color: var(--text); border-radius: 8px; cursor: pointer; font-size: 13px; }
 .btn:disabled { opacity: 0.6; cursor: default; }

@@ -15,7 +15,7 @@ const SECTIONS = [
   ["macros", "글로벌 지표"],
 ];
 
-export default function Dashboard({ email }) {
+export default function Dashboard({ email, version }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -87,7 +87,14 @@ export default function Dashboard({ email }) {
   return (
     <main className={styles.wrap}>
       <header className={styles.top}>
-        <h1 className={styles.logo}>Briefo</h1>
+        <div className={styles.brand}>
+          <h1 className={styles.logo}>Briefo</h1>
+          {version && (
+            <span className={`${styles.version} num`} title={version.commit || undefined}>
+              {version.label}
+            </span>
+          )}
+        </div>
         <div className={styles.meta}>
           {data && <span className="num">{new Date(data.asOf).toLocaleTimeString("ko-KR")} 기준</span>}
           <button className={styles.btn} onClick={load} disabled={loading}>
