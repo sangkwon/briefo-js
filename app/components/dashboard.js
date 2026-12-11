@@ -1,12 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import QuoteCard from "./quote-card";
 import WatchlistEditor from "./watchlist-editor";
 import styles from "./dashboard.module.css";
-
-const REFRESH_MS = 5 * 60 * 1000;
+import { IDLE_REFRESH_MS, onVisible, refreshDelayMs } from "@/lib/refresh";
 
 const SECTIONS = [
   ["krIndexes", "국내 지수"],
@@ -23,7 +22,23 @@ export default function Dashboard({ email }) {
   const [editing, setEditing] = useState(false);
   const router = useRouter();
 
+  // 자동 갱신: 매 갱신이 끝나면 응답(장중 여부)으로 다음 주기를 정해 setTimeout을 건다.
+  // 탭이 숨겨져 있으면 타이머를 걸지 않는다.
+  const timer = useRef(null);
+  const lastAt = useRef(0);
+  const delay = useRef(IDLE_REFRESH_MS);
+  const loadRef = useRef(null);
+
+  const schedule = useCallback((ms) => {
+    clearTimeout(timer.current);
+    timer.current = null;
+    if (document.visibilityState !== "visible") return;
+    timer.current = setTimeout(() => loadRef.current(), ms);
+  }, []);
+
   const load = useCallback(async () => {
+    clearTimeout(timer.current);
+    timer.current = null;
     setLoading(true);
     try {
       const res = await fetch("/api/quotes", { cache: "no-store" });
@@ -32,23 +47,42 @@ export default function Dashboard({ email }) {
         return;
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      setData(await res.json());
+      const json = await res.json();
+      delay.current = refreshDelayMs(json);
+      setData(json);
       setError(null);
     } catch (e) {
       setError(e.message);
     } finally {
       setLoading(false);
     }
-  }, [router]);
+    lastAt.current = Date.now();
+    schedule(delay.current);
+  }, [router, schedule]);
 
   useEffect(() => {
+    loadRef.current = load;
+  }, [load]);
+
+  useEffect(() => {
+    const onChange = () => {
+      if (document.visibilityState !== "visible") {
+        clearTimeout(timer.current);
+        timer.current = null;
+        return;
+      }
+      const next = onVisible(lastAt.current, delay.current);
+      if (next.now) load();
+      else schedule(next.waitMs);
+    };
     const first = setTimeout(load, 0);
-    const id = setInterval(load, REFRESH_MS);
+    document.addEventListener("visibilitychange", onChange);
     return () => {
       clearTimeout(first);
-      clearInterval(id);
+      clearTimeout(timer.current);
+      document.removeEventListener("visibilitychange", onChange);
     };
-  }, [load]);
+  }, [load, schedule]);
 
   return (
     <main className={styles.wrap}>
