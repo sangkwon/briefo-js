@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { krState, usState, usRegularOpen, usRegularClose, usSessionMarks } from "@/lib/market";
+import { krState, usState, usRegularOpen, usRegularClose, usSessionMarks, krActive, krTtl, KR_IDLE_TTL } from "@/lib/market";
 import { plainText, fmtEok } from "@/lib/format";
 
 describe("장 상태", () => {
@@ -18,6 +18,27 @@ describe("장 상태", () => {
     expect(usState([{ t: now - 60e3, v: 1 }], now)).toBe("OPEN");
     expect(usState([{ t: now - 3 * 3600e3, v: 1 }], now)).toBe("CLOSED");
     expect(usState([], now)).toBe("NODATA");
+  });
+});
+
+describe("국내 키 캐시 TTL (장 시간 밖에서는 30분)", () => {
+  // 2026-12-11은 금요일
+  const at = (iso) => new Date(iso);
+  it("평일 08:30~18:10 KST 안에서는 그대로", () => {
+    expect(krActive(at("2026-12-11T08:30:00+09:00"))).toBe(true);
+    expect(krActive(at("2026-12-11T15:30:00+09:00"))).toBe(true);
+    expect(krActive(at("2026-12-11T18:09:59+09:00"))).toBe(true);
+    expect(krTtl(60_000, at("2026-12-11T10:00:00+09:00"))).toBe(60_000);
+  });
+  it("장 시간 밖·주말에는 30분", () => {
+    expect(krActive(at("2026-12-11T08:29:00+09:00"))).toBe(false);
+    expect(krActive(at("2026-12-11T18:10:00+09:00"))).toBe(false);
+    expect(krActive(at("2026-12-12T10:00:00+09:00"))).toBe(false); // 토
+    expect(krTtl(60_000, at("2026-12-11T23:00:00+09:00"))).toBe(KR_IDLE_TTL);
+    expect(KR_IDLE_TTL).toBe(30 * 60_000);
+  });
+  it("원래 TTL이 더 길면 그대로", () => {
+    expect(krTtl(60 * 60_000, at("2026-12-13T10:00:00+09:00"))).toBe(60 * 60_000);
   });
 });
 
