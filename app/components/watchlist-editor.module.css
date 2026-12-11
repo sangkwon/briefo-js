@@ -1,0 +1,9 @@
+/* 관심종목 편집기 자동완성 (#18) */
+/* 모달이 스크롤 영역이라 떠 있는 목록은 잘린다: 입력 줄 아래에 이어 붙인다 */
+.suggest { list-style: none; margin: 0 0 8px; max-height: 320px; overflow: auto; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 4px 0; }
+.option { display: flex; align-items: center; gap: 8px; padding: 7px 10px; font-size: 14px; cursor: pointer; }
+.option[aria-selected="true"] { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.optName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.optSub { color: var(--muted); font-size: 12px; margin-left: 6px; }
+.optSym { color: var(--muted); font-size: 12px; flex-shrink: 0; }
+.hint { padding: 7px 10px; font-size: 13px; color: var(--muted); }
