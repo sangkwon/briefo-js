@@ -1,17 +1,19 @@
-import { allSections, investorFlows } from "@/lib/market";
+import { plainData } from "@/lib/market";
 import { DEFAULT_WATCHLIST } from "@/lib/catalog";
 import { plainText } from "@/lib/format";
+import { parsePlainSections } from "@/lib/plain";
 
 export const maxDuration = 60;
 
 // 스크립트·AI 에이전트용 평문 시세. 인증 없음, 기본 관심종목 기준.
 // 투자자별 순매수(시장·국내 종목, 최근 며칠 추이)는 FLOW_ 섹션으로 뒤에 붙는다.
-export async function GET() {
-  const [data, flows] = await Promise.all([
-    allSections(DEFAULT_WATCHLIST, { investors: false }),
-    investorFlows(DEFAULT_WATCHLIST),
-  ]);
-  data.flows = flows;
+// ?lite=1 이면 지수·지표(KR_INDEX, US_INDEX, MACRO)만, ?sections=KR_INDEX,MACRO 처럼 골라 받을 수도 있다.
+export async function GET(request) {
+  const { sections, error } = parsePlainSections(new URL(request.url).searchParams);
+  if (error) {
+    return new Response(`ERROR ${error}\n`, { status: 400, headers: { "content-type": "text/plain; charset=utf-8" } });
+  }
+  const data = await plainData(DEFAULT_WATCHLIST, sections);
   return new Response(plainText(data), {
     headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=30" },
   });

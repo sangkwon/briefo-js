@@ -15,7 +15,8 @@
 | `/login` | – | 이메일로 로그인 링크 받기 |
 | `GET /api/quotes` | 로그인 | 대시보드 JSON (공통 섹션 + 본인 관심종목) |
 | `GET/POST/PUT/DELETE /api/watchlist` | 로그인 | 관심종목 조회/추가(`{market:"KR"|"US", symbol}`)/정렬(`{ids}`)/삭제(`?id=`) |
-| `GET /api/plain` | 없음 | 스크립트·AI 에이전트용 평문 시세 (기본 관심종목 기준). 끝의 `FLOW_` 섹션에 코스피·코스닥과 국내 종목의 외국인·기관·개인 순매수(당일 장중 + 최근 5거래일, 억원) |
+| `GET /api/plain` | 없음 | 스크립트·AI 에이전트용 평문 시세 (기본 관심종목 기준). 끝의 `FLOW_` 섹션에 코스피·코스닥과 국내 종목의 외국인·기관·개인 순매수(당일 장중 + 최근 5거래일, 억원). `?lite=1` 이면 지수·지표(`KR_INDEX`, `US_INDEX`, `MACRO`)만 빠르게, `?sections=KR_INDEX,MACRO` 처럼 골라 받기도 가능(`KR_STOCK`, `US_STOCK`, `FLOW` 포함) |
+| `/manifest.webmanifest` | 없음 | 웹앱 매니페스트. Chrome "앱으로 설치"·Safari "Dock에 추가"로 독립 창 앱처럼 사용 |
 
 관심종목 추가 시 KIS 종목정보 API로 코드를 확인하고 이름을 붙입니다. 국내는 6자리 코드, 미국은 티커(NAS→NYS→AMS 순으로 거래소 탐색).
 
@@ -29,6 +30,7 @@ lib/kis/quotes.js    KIS 시세 API 래퍼 (국내/해외 현재가, 분봉, 일
 lib/kis/parse.js     KIS 응답 → 공통 시세 형태 (테스트 대상)
 lib/market.js        카드 조립, 캐시
 lib/catalog.js       공통 섹션(지수·지표) 목록, 기본 관심종목
+tools/swiftbar       macOS 메뉴바 플러그인 (SwiftBar/xbar, /api/plain?lite=1)
 supabase/migrations  DB 스키마 (관심종목, KIS 토큰 공유 테이블)
 ```
 
