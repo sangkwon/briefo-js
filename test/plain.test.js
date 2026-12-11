@@ -51,6 +51,12 @@ describe("GET /api/plain", () => {
     expect(text).toContain("FIELDS_FLOW");
   });
 
+  it("성공 응답은 브라우저 30초, Vercel CDN 30초 + stale-while-revalidate 60초", async () => {
+    const res = await GET(new Request("http://x/api/plain?lite=1"));
+    expect(res.headers.get("cache-control")).toBe("public, max-age=30");
+    expect(res.headers.get("vercel-cdn-cache-control")).toBe("max-age=30, stale-while-revalidate=60");
+  });
+
   it("lite=1 은 수급 없이 지수·지표만 조회", async () => {
     const res = await GET(new Request("http://x/api/plain?lite=1"));
     expect(plainData.mock.calls[0][1]).toEqual(LITE_SECTIONS);
@@ -63,6 +69,8 @@ describe("GET /api/plain", () => {
     const res = await GET(new Request("http://x/api/plain?sections=NOPE"));
     expect(res.status).toBe(400);
     expect(await res.text()).toMatch(/^ERROR .*NOPE/);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(res.headers.get("vercel-cdn-cache-control")).toBeNull();
     expect(plainData).not.toHaveBeenCalled();
   });
 });
