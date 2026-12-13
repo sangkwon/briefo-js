@@ -23,7 +23,7 @@ export default function WatchlistEditor({ onClose }) {
   const [nlText, setNlText] = useState("");
   const [nlBusy, setNlBusy] = useState(false);
   const [nlErr, setNlErr] = useState(null);
-  const [cands, setCands] = useState(null); // [{ query, options, key, checked }]
+  const [cands, setCands] = useState(null); // [{ action, query, options, key, checked }]
 
   useEffect(() => {
     fetch("/api/watchlist")
@@ -113,7 +113,8 @@ export default function WatchlistEditor({ onClose }) {
       if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
       const list = body.candidates.map((c) => {
         const key = c.pick ? keyOf(c.pick) : "";
-        return { query: c.query, options: c.options, key, checked: !!key && !owned(key) };
+        const cand = { action: c.action, query: c.query, options: c.options, key };
+        return { ...cand, checked: applicable({ ...cand, checked: true }) };
       });
       setCands(list);
       if (!list.length) setNlErr("문장에서 종목을 찾지 못했습니다.");
@@ -125,16 +126,26 @@ export default function WatchlistEditor({ onClose }) {
   }
 
   const updateCand = (i, patch) => setCands((cs) => cs.map((c, j) => (j === i ? { ...c, ...patch } : c)));
+  /** 적용할 수 있는 후보: 추가는 아직 없는 종목, 제거는 지금 있는 종목 */
+  const applicable = (c) => c.checked && !!c.key && (c.action === "remove" ? owned(c.key) : !owned(c.key));
 
-  async function addCandidates() {
-    const chosen = cands.filter((c) => c.checked && c.key && !owned(c.key));
+  async function applyCandidates() {
+    const chosen = cands.filter(applicable);
     setNlBusy(true);
     setNlErr(null);
     const failed = [];
     for (const c of chosen) {
       const o = c.options.find((x) => keyOf(x) === c.key);
       try {
-        await postItem({ market: o.market, symbol: o.symbol, name: o.name });
+        if (c.action === "remove") {
+          const item = items.find((x) => keyOf(x) === c.key);
+          const res = await fetch(`/api/watchlist?id=${item.id}`, { method: "DELETE" });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          setItems((xs) => xs.filter((x) => x.id !== item.id));
+          setChanged(true);
+        } else {
+          await postItem({ market: o.market, symbol: o.symbol, name: o.name });
+        }
       } catch (err) {
         failed.push(`${o.name}: ${err.message}`);
       }
@@ -268,9 +279,9 @@ export default function WatchlistEditor({ onClose }) {
             className={`${styles.input} ${combo.nlInput}`}
             value={nlText}
             onChange={(e) => setNlText(e.target.value)}
-            placeholder="말로 추가 (예: 엔비디아랑 하이닉스 추가해줘)"
+            placeholder="말로 추가·제거 (예: 엔비디아 추가, 현대차 제거)"
             maxLength={200}
-            aria-label="말로 관심종목 추가"
+            aria-label="말로 관심종목 추가·제거"
           />
           <button className={styles.btn} disabled={nlBusy || !nlText.trim()}>
             {nlBusy ? "찾는 중…" : "찾기"}
@@ -281,21 +292,25 @@ export default function WatchlistEditor({ onClose }) {
           <div className={combo.nlBox}>
             <ul className={combo.nlList}>
               {cands.map((c, i) => {
-                const have = c.key && owned(c.key);
+                const remove = c.action === "remove";
+                const have = !!c.key && owned(c.key);
+                const blocked = !c.key || (remove ? !have : have);
+                const verb = remove ? "삭제" : "추가";
                 return (
                   <li key={i} className={combo.nlItem}>
                     <input
                       type="checkbox"
-                      checked={c.checked && !have}
-                      disabled={!c.key || have}
+                      checked={c.checked && !blocked}
+                      disabled={blocked}
                       onChange={(e) => updateCand(i, { checked: e.target.checked })}
-                      aria-label={`${c.query} 추가`}
+                      aria-label={`${c.query} ${verb}`}
                     />
+                    <span className={`${combo.nlVerb} ${remove ? combo.nlRemove : ""}`}>{verb}</span>
                     {c.options.length ? (
                       <select
                         className={`${styles.input} ${combo.nlSelect}`}
                         value={c.key}
-                        onChange={(e) => updateCand(i, { key: e.target.value, checked: !owned(e.target.value) })}
+                        onChange={(e) => updateCand(i, { key: e.target.value, checked: true })}
                       >
                         {c.options.map((o) => (
                           <option key={keyOf(o)} value={keyOf(o)}>
@@ -304,9 +319,11 @@ export default function WatchlistEditor({ onClose }) {
                         ))}
                       </select>
                     ) : (
-                      <span className={combo.nlMiss}>&ldquo;{c.query}&rdquo; 종목을 찾지 못했습니다</span>
+                      <span className={combo.nlMiss}>
+                        &ldquo;{c.query}&rdquo; {remove ? "관심종목에 없습니다" : "종목을 찾지 못했습니다"}
+                      </span>
                     )}
-                    {have && <span className={combo.nlHave}>이미 있음</span>}
+                    {!remove && have && <span className={combo.nlHave}>이미 있음</span>}
                   </li>
                 );
               })}
@@ -318,10 +335,15 @@ export default function WatchlistEditor({ onClose }) {
               <button
                 type="button"
                 className={styles.btn}
-                disabled={nlBusy || !cands.some((c) => c.checked && c.key && !owned(c.key))}
-                onClick={addCandidates}
+                disabled={nlBusy || !cands.some(applicable)}
+                onClick={applyCandidates}
               >
-                선택한 {cands.filter((c) => c.checked && c.key && !owned(c.key)).length}개 추가
+                {(() => {
+                  const n = cands.filter(applicable);
+                  const add = n.filter((c) => c.action !== "remove").length;
+                  const del = n.length - add;
+                  return [add && `${add}개 추가`, del && `${del}개 삭제`].filter(Boolean).join(" · ") || "적용";
+                })()}
               </button>
             </div>
           </div>
