@@ -7,3 +7,15 @@
 .optSub { color: var(--muted); font-size: 12px; margin-left: 6px; }
 .optSym { color: var(--muted); font-size: 12px; flex-shrink: 0; }
 .hint { padding: 7px 10px; font-size: 13px; color: var(--muted); }
+
+/* 말로 추가 (#33) */
+.nlInput { flex: 1; }
+.nlBox { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+.nlList { list-style: none; }
+.nlItem { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 13px; }
+.nlSelect { flex: 1; font-size: 13px; padding: 4px 8px; }
+.nlMiss { color: var(--muted); }
+.nlHave { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.nlActions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; }
+.nlVerb { font-size: 11px; border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; color: var(--accent); white-space: nowrap; }
+.nlRemove { color: var(--up); }
