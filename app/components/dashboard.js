@@ -16,8 +16,20 @@ const SECTIONS = [
   ["macros", "글로벌 지표"],
 ];
 
+const MOVE_THRESHOLD = 3; // lib/movers.js와 같게
+const MOVERS_REFRESH_MS = 5 * 60 * 1000;
+
+/** 등락 ±3% 관심종목 id 목록 (정렬, 쉼표 구분) */
+const moverIds = (data) =>
+  [...(data?.krStocks || []), ...(data?.usStocks || [])]
+    .filter((c) => !c.error && Math.abs(c.changePct ?? 0) >= MOVE_THRESHOLD)
+    .map((c) => c.id)
+    .sort()
+    .join(",");
+
 export default function Dashboard({ email, version }) {
   const [data, setData] = useState(null);
+  const [reasons, setReasons] = useState({});
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -29,6 +41,24 @@ export default function Dashboard({ email, version }) {
   const lastAt = useRef(0);
   const delay = useRef(IDLE_REFRESH_MS);
   const loadRef = useRef(null);
+  const movers = useRef({ ids: "", at: 0, off: false });
+
+  // "왜 움직였나" 한 줄 (#32): 움직인 종목 구성이 바뀌었거나 5분이 지났을 때만 부른다 (서버도 캐시)
+  const loadReasons = useCallback(async (json) => {
+    const ids = moverIds(json);
+    const m = movers.current;
+    if (!ids) setReasons({}); // 기준 아래로 돌아오면 설명을 지운다
+    if (m.off || !ids || (ids === m.ids && Date.now() - m.at < MOVERS_REFRESH_MS)) return;
+    movers.current = { ...m, ids, at: Date.now() };
+    try {
+      const res = await fetch("/api/movers", { cache: "no-store" });
+      const body = await res.json().catch(() => ({}));
+      if (body.enabled === false) movers.current.off = true;
+      else if (res.ok && body.reasons) setReasons(body.reasons);
+    } catch {
+      // 한 줄 설명은 부가 정보라 실패해도 조용히 넘긴다
+    }
+  }, []);
 
   const schedule = useCallback((ms) => {
     clearTimeout(timer.current);
@@ -52,6 +82,7 @@ export default function Dashboard({ email, version }) {
       delay.current = refreshDelayMs(json);
       setData(json);
       setError(null);
+      loadReasons(json);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -59,7 +90,7 @@ export default function Dashboard({ email, version }) {
     }
     lastAt.current = Date.now();
     schedule(delay.current);
-  }, [router, schedule]);
+  }, [router, schedule, loadReasons]);
 
   useEffect(() => {
     loadRef.current = load;
@@ -124,7 +155,7 @@ export default function Dashboard({ email, version }) {
               <h2 className={styles.sectionTitle}>{title}</h2>
               <div className={styles.grid}>
                 {data[key].map((c) => (
-                  <QuoteCard key={c.id} card={c} />
+                  <QuoteCard key={c.id} card={c} reason={reasons[c.id]} />
                 ))}
               </div>
             </section>

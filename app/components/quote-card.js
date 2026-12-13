@@ -13,7 +13,7 @@ const FLOWS = [
 
 const tone = (n) => (n > 0 ? "var(--up)" : n < 0 ? "var(--down)" : "var(--flat)");
 
-export default function QuoteCard({ card }) {
+export default function QuoteCard({ card, reason }) {
   if (card.error) {
     return (
       <div className={`${styles.card} ${styles.cardError}`}>
@@ -38,6 +38,11 @@ export default function QuoteCard({ card }) {
       <div className={`${styles.change} num`} style={{ color }}>
         {fmtSigned(card.change, d)} ({fmtSigned(card.changePct, 2)}%)
       </div>
+      {reason && (
+        <div className={styles.reason} title="AI 추정이라 틀릴 수 있어요">
+          {reason}
+        </div>
+      )}
       <Sparkline series={card.series} baseline={baseline} marks={card.marks} color={color} gapMs={card.seriesKind === "intraday" ? INTRADAY_GAP_MS : 0} />
       {card.investors && (
         <div className={`${styles.flows} num`} title={`${card.investors.date} 기준 순매수`}>

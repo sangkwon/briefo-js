@@ -1,6 +1,7 @@
 import { getUser } from "@/lib/supabase/server";
 import { listWatchlist } from "@/lib/watchlist";
-import { geminiConfig, getBriefing } from "@/lib/briefing";
+import { getBriefing } from "@/lib/briefing";
+import { geminiConfig } from "@/lib/gemini";
 
 export const maxDuration = 60;
 
