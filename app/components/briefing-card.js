@@ -57,7 +57,17 @@ export default function BriefingCard() {
       </div>
       {state.status === "loading" && <p className={styles.loading}>브리핑을 만드는 중…</p>}
       {state.status === "error" && <p className={styles.error}>브리핑을 불러오지 못했습니다: {state.error}</p>}
-      {state.status === "ok" && <p className={styles.briefingText}>{state.data.text}</p>}
+      {state.status === "ok" && (
+        <div className={styles.briefingText}>
+          {state.data.text
+            .split(/\n\s*\n/)
+            .map((para) => para.trim())
+            .filter(Boolean)
+            .map((para, i) => (
+              <p key={i}>{para}</p>
+            ))}
+        </div>
+      )}
     </section>
   );
 }

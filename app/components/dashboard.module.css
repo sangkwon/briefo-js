@@ -47,4 +47,6 @@ a.card:hover { border-color: var(--accent); }
 .briefingHead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 .briefingTitle { font-size: 13px; font-weight: 600; color: var(--accent); }
 .briefingMeta { font-size: 11px; color: var(--muted); white-space: nowrap; }
-.briefingText { font-size: 14px; line-height: 1.7; white-space: pre-wrap; }
+.briefingText { font-size: 14px; line-height: 1.7; }
+.briefingText p { white-space: pre-wrap; }
+.briefingText p + p { margin-top: 8px; }
