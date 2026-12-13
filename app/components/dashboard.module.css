@@ -50,3 +50,7 @@ a.card:hover { border-color: var(--accent); }
 .briefingText { font-size: 14px; line-height: 1.7; }
 .briefingText p { white-space: pre-wrap; }
 .briefingText p + p { margin-top: 8px; }
+
+/* 등락 이유 한 줄 (#32) */
+.reason { font-size: 12px; line-height: 1.5; color: var(--muted); margin: -2px 0 4px; }
+.reason::before { content: "AI · "; color: var(--accent); font-weight: 600; }
