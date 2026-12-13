@@ -66,18 +66,23 @@ export default function Dashboard({ email, version }) {
       }
       if (res.ok && body.reasons) setReasons(body.reasons);
     } catch {
-      // 한 줄 설명은 부가 정보라 실패해도 조용히 넘긴다 (해당 종목은 "없음"으로 보인다)
+      // 한 줄 설명은 부가 정보라 실패해도 조용히 넘긴다 (해당 종목은 "원인 미확인"으로 보인다)
     }
     setAi({ mode: "on", loading: false });
   }, []);
 
-  /** 관심종목 카드의 AI 줄: 설명 > 검색 중(±3% 종목, 요청 중이거나 첫 응답 전) > 없음. 기능이 꺼져 있으면 null */
+  /**
+   * 관심종목 카드의 AI 줄: 설명 > 검색 중(±3% 종목, 요청 중이거나 첫 응답 전)
+   * > 원인 미확인(±3% 종목인데 설명을 못 받음) > 등락폭 3% 미만(대상 아님). 기능이 꺼져 있으면 null
+   */
   const aiLine = (c) => {
     if (ai.mode === "off" || (c.section !== "KR_STOCK" && c.section !== "US_STOCK")) return null;
     if (reasons[c.id]) return { text: reasons[c.id] };
     const mover = !c.error && Math.abs(c.changePct ?? 0) >= MOVE_THRESHOLD;
     if (mover && (ai.loading || ai.mode === "unknown")) return { text: "검색 중…", muted: true };
-    return { text: "없음", muted: true };
+    if (mover) return { text: "원인 미확인", muted: true };
+    if (c.error) return { text: "시세 없음", muted: true };
+    return { text: `등락폭 ${MOVE_THRESHOLD}% 미만`, muted: true };
   };
 
   const schedule = useCallback((ms) => {
