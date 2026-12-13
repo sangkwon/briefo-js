@@ -19,6 +19,11 @@ export default function WatchlistEditor({ onClose }) {
   const [open, setOpen] = useState(false);
   const [searchErr, setSearchErr] = useState(null);
   const searchSeq = useRef(0);
+  // 자연어로 추가 (#33): 문장 → 후보(사용자가 확인 후 추가)
+  const [nlText, setNlText] = useState("");
+  const [nlBusy, setNlBusy] = useState(false);
+  const [nlErr, setNlErr] = useState(null);
+  const [cands, setCands] = useState(null); // [{ query, options, key, checked }]
 
   useEffect(() => {
     fetch("/api/watchlist")
@@ -59,22 +64,87 @@ export default function WatchlistEditor({ onClose }) {
     };
   }, [symbol]);
 
-  async function addItem(item) {
-    setBusy(true);
-    setMsg(null);
-    setOpen(false);
+  /** POST /api/watchlist → 추가된 항목, 실패하면 에러 메시지를 던진다 */
+  async function postItem(item) {
     const res = await fetch("/api/watchlist", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(item),
     });
     const body = await res.json().catch(() => ({}));
-    setBusy(false);
-    if (!res.ok) return setMsg(body.error || `HTTP ${res.status}`);
+    if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
     setItems((xs) => [...xs, body]);
-    setSymbol("");
-    setHits(null);
     setChanged(true);
+    return body;
+  }
+
+  async function addItem(item) {
+    setBusy(true);
+    setMsg(null);
+    setOpen(false);
+    try {
+      await postItem(item);
+      setSymbol("");
+      setHits(null);
+    } catch (e) {
+      setMsg(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const keyOf = (o) => `${o.market}:${o.symbol}`;
+  const owned = (key) => items?.some((x) => keyOf(x) === key);
+
+  async function parseText(e) {
+    e.preventDefault();
+    const text = nlText.trim();
+    if (!text) return;
+    setNlBusy(true);
+    setNlErr(null);
+    setCands(null);
+    try {
+      const res = await fetch("/api/watchlist/parse", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+      const list = body.candidates.map((c) => {
+        const key = c.pick ? keyOf(c.pick) : "";
+        return { query: c.query, options: c.options, key, checked: !!key && !owned(key) };
+      });
+      setCands(list);
+      if (!list.length) setNlErr("문장에서 종목을 찾지 못했습니다.");
+    } catch (err) {
+      setNlErr(err.message);
+    } finally {
+      setNlBusy(false);
+    }
+  }
+
+  const updateCand = (i, patch) => setCands((cs) => cs.map((c, j) => (j === i ? { ...c, ...patch } : c)));
+
+  async function addCandidates() {
+    const chosen = cands.filter((c) => c.checked && c.key && !owned(c.key));
+    setNlBusy(true);
+    setNlErr(null);
+    const failed = [];
+    for (const c of chosen) {
+      const o = c.options.find((x) => keyOf(x) === c.key);
+      try {
+        await postItem({ market: o.market, symbol: o.symbol, name: o.name });
+      } catch (err) {
+        failed.push(`${o.name}: ${err.message}`);
+      }
+    }
+    setNlBusy(false);
+    if (failed.length) setNlErr(failed.join(" / "));
+    else {
+      setCands(null);
+      setNlText("");
+    }
   }
 
   function add(e) {
@@ -192,6 +262,70 @@ export default function WatchlistEditor({ onClose }) {
           </ul>
         )}
         {msg && <p className={styles.error}>{msg}</p>}
+
+        <form onSubmit={parseText} className={styles.addRow}>
+          <input
+            className={`${styles.input} ${combo.nlInput}`}
+            value={nlText}
+            onChange={(e) => setNlText(e.target.value)}
+            placeholder="말로 추가 (예: 엔비디아랑 하이닉스 추가해줘)"
+            maxLength={200}
+            aria-label="말로 관심종목 추가"
+          />
+          <button className={styles.btn} disabled={nlBusy || !nlText.trim()}>
+            {nlBusy ? "찾는 중…" : "찾기"}
+          </button>
+        </form>
+        {nlErr && <p className={styles.error}>{nlErr}</p>}
+        {cands?.length > 0 && (
+          <div className={combo.nlBox}>
+            <ul className={combo.nlList}>
+              {cands.map((c, i) => {
+                const have = c.key && owned(c.key);
+                return (
+                  <li key={i} className={combo.nlItem}>
+                    <input
+                      type="checkbox"
+                      checked={c.checked && !have}
+                      disabled={!c.key || have}
+                      onChange={(e) => updateCand(i, { checked: e.target.checked })}
+                      aria-label={`${c.query} 추가`}
+                    />
+                    {c.options.length ? (
+                      <select
+                        className={`${styles.input} ${combo.nlSelect}`}
+                        value={c.key}
+                        onChange={(e) => updateCand(i, { key: e.target.value, checked: !owned(e.target.value) })}
+                      >
+                        {c.options.map((o) => (
+                          <option key={keyOf(o)} value={keyOf(o)}>
+                            {o.market === "KR" ? "국내" : "미국"} · {o.name} ({o.symbol})
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <span className={combo.nlMiss}>&ldquo;{c.query}&rdquo; 종목을 찾지 못했습니다</span>
+                    )}
+                    {have && <span className={combo.nlHave}>이미 있음</span>}
+                  </li>
+                );
+              })}
+            </ul>
+            <div className={combo.nlActions}>
+              <button type="button" className={styles.btnGhost} onClick={() => setCands(null)}>
+                취소
+              </button>
+              <button
+                type="button"
+                className={styles.btn}
+                disabled={nlBusy || !cands.some((c) => c.checked && c.key && !owned(c.key))}
+                onClick={addCandidates}
+              >
+                선택한 {cands.filter((c) => c.checked && c.key && !owned(c.key)).length}개 추가
+              </button>
+            </div>
+          </div>
+        )}
 
         {!items ? (
           <p className={styles.loading}>불러오는 중…</p>
