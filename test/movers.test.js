@@ -79,3 +79,22 @@ describe("getMoverReasons", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("getMoverReasons 검색 모드", () => {
+  it("검색 키가 있으면 그 키로 google_search를 켜고 코드 블록 JSON도 읽는다", async () => {
+    plainData.mockResolvedValue(data([card("KR:1", 4)]));
+    const fetchImpl = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ candidates: [{ content: { parts: [{ text: '```json\n[{"id":"KR:1","reason":"수주 소식에 올랐어요"}]\n```' }] } }] }),
+    }));
+    const r = await getMoverReasons([], { config: { ...config, searchApiKey: "paid" }, fetchImpl });
+    expect(r.reasons).toEqual({ "KR:1": "수주 소식에 올랐어요" });
+    expect(r.source).toBe("news");
+    const [, init] = fetchImpl.mock.calls[0];
+    expect(init.headers["x-goog-api-key"]).toBe("paid");
+    const body = JSON.parse(init.body);
+    expect(body.tools).toEqual([{ google_search: {} }]);
+    expect(body.generationConfig.responseSchema).toBeUndefined();
+  });
+});

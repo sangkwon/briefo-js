@@ -39,7 +39,7 @@ export default function QuoteCard({ card, reason }) {
         {fmtSigned(card.change, d)} ({fmtSigned(card.changePct, 2)}%)
       </div>
       {reason && (
-        <div className={styles.reason} title="AI 추정 (시세·수급 데이터 기반)">
+        <div className={styles.reason} title="AI 추정이라 틀릴 수 있어요">
           {reason}
         </div>
       )}

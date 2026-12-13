@@ -6,8 +6,8 @@ const okFetch = (body) => vi.fn(async () => ({ ok: true, status: 200, json: asyn
 
 describe("geminiConfig", () => {
   it("키가 없으면 null, 모델 기본값", () => {
-    expect(geminiConfig({})).toEqual({ apiKey: null, model: DEFAULT_MODEL });
-    expect(geminiConfig({ GEMINI_API_KEY: "k", GEMINI_MODEL: "m" })).toEqual({ apiKey: "k", model: "m" });
+    expect(geminiConfig({})).toEqual({ apiKey: null, model: DEFAULT_MODEL, searchApiKey: null });
+    expect(geminiConfig({ GEMINI_API_KEY: "k", GEMINI_MODEL: "m", GEMINI_SEARCH_API_KEY: "s" })).toEqual({ apiKey: "k", model: "m", searchApiKey: "s" });
   });
 });
 
