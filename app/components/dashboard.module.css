@@ -54,3 +54,4 @@ a.card:hover { border-color: var(--accent); }
 /* 등락 이유 한 줄 (#32) */
 .reason { font-size: 12px; line-height: 1.5; color: var(--muted); margin: -2px 0 4px; }
 .reason::before { content: "AI · "; color: var(--accent); font-weight: 600; }
+.reasonMuted { opacity: 0.7; }
