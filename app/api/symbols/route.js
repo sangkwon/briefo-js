@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/nextjs";
 import { getUser } from "@/lib/supabase/server";
 import { findSymbols, symbolIndex } from "@/lib/symbols";
 
@@ -15,6 +16,7 @@ export async function GET(request) {
     }
     return Response.json(await findSymbols(q, 10), { headers: { "cache-control": "private, max-age=60" } });
   } catch (e) {
+    Sentry.captureException(e, { tags: { area: "symbols" } });
     return Response.json({ error: `종목 목록을 불러오지 못했습니다: ${e.message}` }, { status: 502 });
   }
 }
