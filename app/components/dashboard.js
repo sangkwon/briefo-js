@@ -79,7 +79,7 @@ export default function Dashboard({ email, version }) {
     if (ai.mode === "off" || (c.section !== "KR_STOCK" && c.section !== "US_STOCK")) return null;
     if (reasons[c.id]) return { text: reasons[c.id] };
     const mover = !c.error && Math.abs(c.changePct ?? 0) >= MOVE_THRESHOLD;
-    if (mover && (ai.loading || ai.mode === "unknown")) return { text: "검색 중…", muted: true };
+    if (mover && (ai.loading || ai.mode === "unknown")) return { text: "변동 원인 분석 중…", muted: true };
     if (mover) return { text: "원인 미확인", muted: true };
     if (c.error) return { text: "시세 없음", muted: true };
     return { text: `등락폭 ${MOVE_THRESHOLD}% 미만`, muted: true };
