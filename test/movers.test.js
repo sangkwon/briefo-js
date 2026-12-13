@@ -98,3 +98,18 @@ describe("getMoverReasons 검색 모드", () => {
     expect(body.generationConfig.responseSchema).toBeUndefined();
   });
 });
+
+describe("getMoverReasons 검색 실패", () => {
+  it("유료 키가 실패하면 무료 키로 시세·수급 모드를 쓴다", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    plainData.mockResolvedValue(data([card("KR:1", 4)]));
+    const fetchImpl = vi.fn(async (url, init) =>
+      init.headers["x-goog-api-key"] === "paid"
+        ? { ok: false, status: 402, json: async () => ({ error: { message: "credits depleted" } }) }
+        : { ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: '[{"id":"KR:1","reason":"수급 영향으로 보여요"}]' }] } }] }) },
+    );
+    const r = await getMoverReasons([], { config: { ...config, searchApiKey: "paid" }, fetchImpl });
+    expect(r.source).toBe("data");
+    expect(r.reasons).toEqual({ "KR:1": "수급 영향으로 보여요" });
+  });
+});
