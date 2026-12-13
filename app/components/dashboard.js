@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import QuoteCard from "./quote-card";
+import BriefingCard from "./briefing-card";
 import WatchlistEditor from "./watchlist-editor";
 import styles from "./dashboard.module.css";
 import { IDLE_REFRESH_MS, onVisible, refreshDelayMs } from "@/lib/refresh";
@@ -110,6 +111,8 @@ export default function Dashboard({ email, version }) {
           </form>
         </div>
       </header>
+
+      <BriefingCard />
 
       {error && <p className={styles.banner}>시세를 불러오지 못했습니다: {error}</p>}
       {!data && !error && <p className={styles.loading}>시세를 불러오는 중…</p>}

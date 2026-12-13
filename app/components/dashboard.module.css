@@ -41,3 +41,10 @@ a.card:hover { border-color: var(--accent); }
 .itemName { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .itemSym { color: var(--muted); font-size: 12px; }
 .iconBtn { width: 26px; height: 26px; border: 1px solid var(--border); background: transparent; color: var(--text); border-radius: 6px; cursor: pointer; }
+
+/* AI 시황 브리핑 (#31) */
+.briefing { padding: 14px 16px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 22px; }
+.briefingHead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.briefingTitle { font-size: 13px; font-weight: 600; color: var(--accent); }
+.briefingMeta { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.briefingText { font-size: 14px; line-height: 1.7; white-space: pre-wrap; }
