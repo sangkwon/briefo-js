@@ -30,6 +30,8 @@ const moverIds = (data) =>
 export default function Dashboard({ email, version }) {
   const [data, setData] = useState(null);
   const [reasons, setReasons] = useState({});
+  // AI 줄 상태 (#37): unknown(첫 응답 전) | on | off(키 없음 → 줄 숨김), loading: 요청 중
+  const [ai, setAi] = useState({ mode: "unknown", loading: false });
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -48,17 +50,35 @@ export default function Dashboard({ email, version }) {
     const ids = moverIds(json);
     const m = movers.current;
     if (!ids) setReasons({}); // 기준 아래로 돌아오면 설명을 지운다
-    if (m.off || !ids || (ids === m.ids && Date.now() - m.at < MOVERS_REFRESH_MS)) return;
+    if (m.off) return;
+    // 처음 한 번은 움직인 종목이 없어도 불러 기능이 켜져 있는지 확인한다 (서버는 이때 Gemini를 부르지 않음)
+    const first = m.at === 0;
+    if (!first && (!ids || (ids === m.ids && Date.now() - m.at < MOVERS_REFRESH_MS))) return;
     movers.current = { ...m, ids, at: Date.now() };
+    setAi((a) => ({ ...a, loading: true }));
     try {
       const res = await fetch("/api/movers", { cache: "no-store" });
       const body = await res.json().catch(() => ({}));
-      if (body.enabled === false) movers.current.off = true;
-      else if (res.ok && body.reasons) setReasons(body.reasons);
+      if (body.enabled === false) {
+        movers.current.off = true;
+        setAi({ mode: "off", loading: false });
+        return;
+      }
+      if (res.ok && body.reasons) setReasons(body.reasons);
     } catch {
-      // 한 줄 설명은 부가 정보라 실패해도 조용히 넘긴다
+      // 한 줄 설명은 부가 정보라 실패해도 조용히 넘긴다 (해당 종목은 "없음"으로 보인다)
     }
+    setAi({ mode: "on", loading: false });
   }, []);
+
+  /** 관심종목 카드의 AI 줄: 설명 > 검색 중(±3% 종목, 요청 중이거나 첫 응답 전) > 없음. 기능이 꺼져 있으면 null */
+  const aiLine = (c) => {
+    if (ai.mode === "off" || (c.section !== "KR_STOCK" && c.section !== "US_STOCK")) return null;
+    if (reasons[c.id]) return { text: reasons[c.id] };
+    const mover = !c.error && Math.abs(c.changePct ?? 0) >= MOVE_THRESHOLD;
+    if (mover && (ai.loading || ai.mode === "unknown")) return { text: "검색 중…", muted: true };
+    return { text: "없음", muted: true };
+  };
 
   const schedule = useCallback((ms) => {
     clearTimeout(timer.current);
@@ -155,7 +175,7 @@ export default function Dashboard({ email, version }) {
               <h2 className={styles.sectionTitle}>{title}</h2>
               <div className={styles.grid}>
                 {data[key].map((c) => (
-                  <QuoteCard key={c.id} card={c} reason={reasons[c.id]} />
+                  <QuoteCard key={c.id} card={c} ai={aiLine(c)} />
                 ))}
               </div>
             </section>
