@@ -7,7 +7,8 @@ export const maxDuration = 60;
 
 const NO_STORE = { "cache-control": "private, no-store" };
 
-// 대시보드 상단 AI 시황 브리핑 (#31). 서버 캐시로 장중 30분·장외 3시간에 한 번만 생성한다.
+// 대시보드 상단 AI 시황 브리핑 (#31). 서버 캐시로 장중 30분, 장외 3시간에 한 번만 생성한다.
+// 시간대별 모드(#40)에 따라 { mode, label }을 함께 돌려준다 (한국 브리핑 / 미국 브리핑).
 // GEMINI_API_KEY가 없으면 { enabled: false } → 카드를 숨긴다.
 export async function GET() {
   const user = await getUser();

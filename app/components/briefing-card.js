@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import styles from "./dashboard.module.css";
 
-// 서버가 장중 30분·장외 3시간 캐시하므로 자주 불러도 Gemini 호출은 늘지 않는다
+// 서버가 장중 30분, 장외 3시간 캐시하므로 자주 불러도 Gemini 호출은 늘지 않는다
 const POLL_MS = 5 * 60 * 1000;
 
 const hm = (iso) => new Date(iso).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
 
-/** AI 시황 브리핑 카드 (#31) */
+/** AI 시황 브리핑 카드 (#31). 제목에 시간대별 모드 라벨을 붙인다 (#40) */
 export default function BriefingCard() {
   const [state, setState] = useState({ status: "loading" });
   const timer = useRef(null);
@@ -48,7 +48,9 @@ export default function BriefingCard() {
   return (
     <section className={styles.briefing} aria-live="polite">
       <div className={styles.briefingHead}>
-        <span className={styles.briefingTitle}>AI 시황 브리핑</span>
+        <span className={styles.briefingTitle}>
+          AI 시황 브리핑{state.status === "ok" && state.data.label ? ` · ${state.data.label}` : ""}
+        </span>
         {state.status === "ok" && (
           <span className={`${styles.briefingMeta} num`}>
             {hm(state.data.generatedAt)} 생성{state.data.stale ? " · 갱신 실패, 이전 내용" : ""}
