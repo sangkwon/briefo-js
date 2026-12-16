@@ -65,7 +65,7 @@ const padStart = (s, w) => " ".repeat(Math.max(0, w - width(s))) + s;
 function render({ asOf, rows }) {
   const out = [];
   const pick = MENUBAR.map((n) => rows.find((r) => r.name === n || r.symbol === n)).filter((r) => r && !r.error);
-  const head = pick.map((r) => `${SHORT[r.name] || r.name} ${r.price} ${pctText(r)}`).join("  ");
+  const head = pick.map((r) => `${SHORT[r.name] || r.name} ${r.pct}%`).join("  ");
   const anyError = rows.some((r) => r.error);
   out.push(`${anyError ? "⚠ " : ""}${head || "Briefo"} | size=12`);
   out.push("---");
