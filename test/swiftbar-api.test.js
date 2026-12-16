@@ -67,7 +67,7 @@ describe("SwiftBar token API", () => {
 
 describe("GET /api/menubar", () => {
   it("rejects a request without a valid bearer token", async () => {
-    const response = await menubarApi.GET(new Request("https://briefo.test/api/menubar?market=KR"));
+    const response = await menubarApi.GET(new Request("https://briefo.test/api/menubar"));
 
     expect(response.status).toBe(401);
     expect(adminClientMock).not.toHaveBeenCalled();
@@ -84,7 +84,7 @@ describe("GET /api/menubar", () => {
     adminClientMock.mockReturnValue({ from });
 
     const response = await menubarApi.GET(
-      new Request("https://briefo.test/api/menubar?market=KR", {
+      new Request("https://briefo.test/api/menubar", {
         headers: { authorization: `Bearer ${token}` },
       }),
     );
@@ -95,10 +95,7 @@ describe("GET /api/menubar", () => {
     expect(plainDataMock).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ["KR", ["KR_INDEX", "KR_STOCK"]],
-    ["US", ["US_INDEX", "US_STOCK"]],
-  ])("loads only %s data and returns a private, uncached response", async (market, sections) => {
+  it("always loads domestic and US watchlists, excludes macros, and returns a private response", async () => {
     const token = createSwiftbarToken();
     const tokenQuery = {
       select: vi.fn(() => tokenQuery),
@@ -115,21 +112,35 @@ describe("GET /api/menubar", () => {
     watchlistQuery.order.mockReturnValueOnce(watchlistQuery).mockResolvedValue({ data: [], error: null });
     plainDataMock.mockResolvedValue({
       asOf: "2026-12-16T00:00:00.000Z",
-      krIndexes: [],
-      krStocks: [],
-      usIndexes: [],
-      usStocks: [],
+      krIndexes: [{ section: "KR_INDEX", name: "KOSPI", symbol: "0001", price: 2500, change: 10, changePct: 0.4, source: "kis" }],
+      krStocks: [{ section: "KR_STOCK", name: "삼성전자", symbol: "005930", price: 70000, change: 500, changePct: 0.72, source: "kis" }],
+      usIndexes: [
+        { id: "SPX", section: "US_INDEX", name: "S&P 500", symbol: "^GSPC", price: 6000, change: 10, changePct: 0.17, source: "kis" },
+        { id: "NDX", section: "US_INDEX", name: "나스닥 100", symbol: "^NDX", price: 20000, change: 50, changePct: 0.25, source: "kis" },
+        { id: "DJI", section: "US_INDEX", name: "다우존스", symbol: "^DJI", price: 40000, change: 100, changePct: 0.25, source: "yahoo" },
+        { id: "SOX", section: "US_INDEX", name: "필라델피아 반도체", symbol: "^SOX", price: 5000, change: 20, changePct: 0.4, source: "yahoo" },
+      ],
+      usStocks: [{ section: "US_STOCK", name: "엔비디아", symbol: "NVDA", price: 150, change: 2, changePct: 1.35, source: "kis" }],
       macros: [],
     });
 
     const response = await menubarApi.GET(
-      new Request(`https://briefo.test/api/menubar?market=${market}`, {
+      new Request("https://briefo.test/api/menubar", {
         headers: { authorization: `Bearer ${token}` },
       }),
     );
+    const text = await response.text();
 
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("private, no-store");
-    expect(plainDataMock).toHaveBeenCalledWith([], sections);
+    expect(plainDataMock).toHaveBeenCalledWith([], ["KR_INDEX", "KR_STOCK", "US_INDEX", "US_STOCK"]);
+    expect(text).toContain("KR_INDEX|KOSPI");
+    expect(text).toContain("KR_STOCK|삼성전자");
+    expect(text).toContain("US_INDEX|S&P 500");
+    expect(text).toContain("US_INDEX|나스닥 100");
+    expect(text).toContain("US_INDEX|다우존스");
+    expect(text).toContain("US_STOCK|엔비디아");
+    expect(text).not.toContain("필라델피아 반도체");
+    expect(text).not.toContain("MACRO");
   });
 });
