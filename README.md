@@ -22,7 +22,7 @@
 
 ### macOS 메뉴바 (SwiftBar)
 
-[SwiftBar](https://github.com/swiftbar/SwiftBar)(또는 xbar) 플러그인으로 메뉴바에 대표 지수 한 줄(기본 KOSPI·S&P 500)을 띄우고, 드롭다운에서 국내·미국 지수와 환율·원자재·금리 전체를 봅니다. 1분마다 갱신되며 상승은 빨강, 하락은 파랑입니다. 설치와 설정은 [tools/swiftbar/README.md](tools/swiftbar/README.md)를 보세요.
+[SwiftBar](https://github.com/swiftbar/SwiftBar)(또는 xbar) 플러그인으로 대표 지수와 개인 관심종목을 표시합니다. 평일 KST 08:30–18:10에는 국내 지수·관심종목, 그 밖의 시간에는 미국 지수·관심종목을 보여줍니다. 1분마다 갱신되며 상승은 빨강, 하락은 파랑입니다. 설치와 토큰 설정은 [tools/swiftbar/README.md](tools/swiftbar/README.md)를 보세요.
 
 ## 화면과 API
 
@@ -33,6 +33,8 @@
 | `GET /api/quotes` | 로그인 | 대시보드 JSON (공통 섹션 + 본인 관심종목) |
 | `GET/POST/PUT/DELETE /api/watchlist` | 로그인 | 관심종목 조회/추가(`{market:"KR"|"US", symbol}`)/정렬(`{ids}`)/삭제(`?id=`) |
 | `GET /api/plain` | 없음 | 스크립트·AI 에이전트용 평문 시세 (기본 관심종목 기준). 끝의 `FLOW_` 섹션에 코스피·코스닥과 국내 종목의 외국인·기관·개인 순매수(당일 장중 + 최근 5거래일, 억원). `?lite=1` 이면 지수·지표(`KR_INDEX`, `US_INDEX`, `MACRO`)만 빠르게, `?sections=KR_INDEX,MACRO` 처럼 골라 받기도 가능(`KR_STOCK`, `US_STOCK`, `FLOW` 포함) |
+| `GET/POST/DELETE /api/swiftbar-token` | 로그인 | 개인 관심종목을 SwiftBar에서 읽을 수 있는 단일 읽기 전용 토큰 생성·상태 확인·폐기 |
+| `GET /api/menubar?market=KR\|US` | 메뉴바 토큰 | 토큰 소유자의 선택 시장 지수와 개인 관심종목을 평문으로 조회 |
 | `/manifest.webmanifest` | 없음 | 웹앱 매니페스트. Chrome "앱으로 설치"·Safari "Dock에 추가"로 독립 창 앱처럼 사용 |
 
 관심종목 추가 시 KIS 종목정보 API로 코드를 확인하고 이름을 붙입니다. 국내는 6자리 코드, 미국은 티커(NAS→NYS→AMS 순으로 거래소 탐색).
@@ -47,8 +49,8 @@ lib/kis/quotes.js    KIS 시세 API 래퍼 (국내/해외 현재가, 분봉, 일
 lib/kis/parse.js     KIS 응답 → 공통 시세 형태 (테스트 대상)
 lib/market.js        카드 조립, 캐시
 lib/catalog.js       공통 섹션(지수·지표) 목록, 기본 관심종목
-tools/swiftbar       macOS 메뉴바 플러그인 (SwiftBar/xbar, /api/plain?lite=1)
-supabase/migrations  DB 스키마 (관심종목, KIS 토큰 공유 테이블)
+tools/swiftbar       macOS 메뉴바 플러그인 (SwiftBar/xbar, /api/menubar 읽기 전용 토큰)
+supabase/migrations  DB 스키마 (관심종목, KIS 공유 토큰, 메뉴바 토큰 해시)
 ```
 
 ### KIS 호출에 관한 메모
@@ -63,7 +65,7 @@ supabase/migrations  DB 스키마 (관심종목, KIS 토큰 공유 테이블)
 ### 1. Supabase
 
 1. Vercel 프로젝트 → **Storage / Marketplace → Supabase** 연결(환경변수 자동 등록) 또는 supabase.com에서 프로젝트 생성 후 키를 직접 등록
-2. Supabase 대시보드 **SQL Editor**에 `supabase/migrations/0001_init.sql` 내용을 붙여 넣어 실행
+2. Supabase 대시보드 **SQL Editor**에서 `supabase/migrations/`의 마이그레이션 파일을 번호 순서대로 실행 (이미 적용한 파일은 건너뜀)
 3. **Authentication → URL Configuration**
    - Site URL: `https://<배포주소>`
    - Redirect URLs: `https://<배포주소>/auth/callback`, `http://localhost:3000/auth/callback`
