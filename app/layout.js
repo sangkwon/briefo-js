@@ -1,8 +1,10 @@
 import { Geist } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 import WebAnalytics from "./components/web-analytics";
 
 const sans = Geist({ variable: "--font-sans", subsets: ["latin"] });
+const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 
 export const metadata = {
   title: "Briefo",
@@ -24,6 +26,27 @@ export default function RootLayout({ children }) {
       <body>
         {children}
         <WebAnalytics />
+        {gaId ? (
+          <>
+            <Script id="google-analytics-init" strategy="beforeInteractive">
+              {`
+                window.dataLayer = window.dataLayer || [];
+                window.gtag = window.gtag || function(){window.dataLayer.push(arguments);};
+                window.gtag('js', new Date());
+                window.gtag('config', ${JSON.stringify(gaId)}, { send_page_view: false });
+                window.gtag('event', 'page_view', {
+                  page_path: window.location.pathname,
+                  page_location: window.location.origin + window.location.pathname,
+                });
+              `}
+            </Script>
+            <Script
+              id="google-analytics"
+              src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaId)}`}
+              strategy="afterInteractive"
+            />
+          </>
+        ) : null}
       </body>
     </html>
   );

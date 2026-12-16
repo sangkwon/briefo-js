@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
-import Script from "next/script";
 import { Analytics } from "@vercel/analytics/next";
 import { stripQuery } from "@/lib/analytics";
 
@@ -10,43 +9,21 @@ import { stripQuery } from "@/lib/analytics";
 export default function WebAnalytics() {
   const pathname = usePathname();
   const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
-  const initialized = useRef(false);
-  const lastPathname = useRef(null);
+  const lastPathname = useRef(pathname);
 
   useEffect(() => {
-    if (!gaId) return;
-
-    window.dataLayer = window.dataLayer || [];
-    window.gtag =
-      window.gtag ||
-      ((...args) => {
-        window.dataLayer.push(args);
-      });
-
-    if (!initialized.current) {
-      window.gtag("js", new Date());
-      window.gtag("config", gaId, { send_page_view: false });
-      initialized.current = true;
+    if (!gaId || lastPathname.current === pathname) return;
+    if (typeof window.gtag !== "function") {
+      console.error("Google Analytics was configured but gtag was not initialized.");
+      return;
     }
 
-    if (lastPathname.current !== pathname) {
-      window.gtag("event", "page_view", {
-        page_path: pathname,
-        page_location: `${window.location.origin}${pathname}`,
-      });
-      lastPathname.current = pathname;
-    }
+    window.gtag("event", "page_view", {
+      page_path: pathname,
+      page_location: `${window.location.origin}${pathname}`,
+    });
+    lastPathname.current = pathname;
   }, [gaId, pathname]);
 
-  return (
-    <>
-      <Analytics beforeSend={stripQuery} />
-      {gaId ? (
-        <Script
-          src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaId)}`}
-          strategy="afterInteractive"
-        />
-      ) : null}
-    </>
-  );
+  return <Analytics beforeSend={stripQuery} />;
 }
