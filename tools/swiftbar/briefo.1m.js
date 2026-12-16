@@ -2,34 +2,42 @@
 // <xbar.title>Briefo</xbar.title>
 // <xbar.version>v1.0</xbar.version>
 // <xbar.author>sangkwon</xbar.author>
-// <xbar.desc>Briefo 지수·지표를 메뉴바에 표시 (/api/plain?lite=1)</xbar.desc>
+// <xbar.desc>Briefo 지수와 내 관심종목을 메뉴바에 표시</xbar.desc>
 // <xbar.dependencies>node (18+)</xbar.dependencies>
 // <xbar.abouturl>https://github.com/sangkwon/briefo-js/tree/main/tools/swiftbar</xbar.abouturl>
 // <xbar.var>string(VAR_BRIEFO_URL="https://briefo-js.vercel.app"): Briefo 주소</xbar.var>
+// <xbar.var>string(VAR_BRIEFO_TOKEN=""): Briefo 메뉴바 읽기 전용 토큰</xbar.var>
 // <xbar.var>string(VAR_BRIEFO_MENUBAR="KOSPI;S&P 500"): 메뉴바에 보일 이름 또는 심볼(; 구분)</xbar.var>
-// <swiftbar.environment>[BRIEFO_URL=https://briefo-js.vercel.app, BRIEFO_MENUBAR=KOSPI;S&P 500]</swiftbar.environment>
+// <swiftbar.environment>[BRIEFO_URL=https://briefo-js.vercel.app, BRIEFO_TOKEN=, BRIEFO_MENUBAR=KOSPI;S&P 500]</swiftbar.environment>
 // <swiftbar.hideRunInTerminal>true</swiftbar.hideRunInTerminal>
 // <swiftbar.hideDisablePlugin>true</swiftbar.hideDisablePlugin>
 //
 // SwiftBar / xbar 메뉴바 플러그인. 외부 의존성 없음.
-// 1m 주기로 Briefo의 가벼운 평문 시세(/api/plain?lite=1)를 읽어
+// 1m 주기로 Briefo의 개인별 메뉴바 시세(/api/menubar)를 읽어
 //   메뉴바: 대표 지수 한 줄  (예: KOSPI 5,116.63 ▼4.38%  S&P 7,046.57 ▼2.91%)
-//   드롭다운: 섹션별 전체 지수·지표 (상승 빨강 / 하락 파랑), 대시보드 열기
+//   드롭다운: 현재 시각에 맞는 지수와 개인 관심종목 (상승 빨강 / 하락 파랑)
 // 실패하면 메뉴바에 ⚠ 를 띄운다.
 
 const env = process.env;
 const BASE = (env.BRIEFO_URL || env.VAR_BRIEFO_URL || "https://briefo-js.vercel.app").replace(/\/+$/, "");
+const TOKEN = env.BRIEFO_TOKEN || env.VAR_BRIEFO_TOKEN || "";
 const MENUBAR = (env.BRIEFO_MENUBAR || env.VAR_BRIEFO_MENUBAR || "KOSPI;S&P 500")
   .split(/[;,]/)
   .map((s) => s.trim())
   .filter(Boolean);
+const { marketForNow } = require("./market-time.cjs");
 
-const SECTION_TITLES = { KR_INDEX: "국내 지수", US_INDEX: "미국 지수", MACRO: "환율·원자재·금리" };
+const SECTION_TITLES = {
+  KR_INDEX: "국내 지수",
+  KR_STOCK: "국내 관심종목",
+  US_INDEX: "미국 지수",
+  US_STOCK: "미국 관심종목",
+};
 const SHORT = { "S&P 500": "S&P", "나스닥 100": "NDX", 다우존스: "DOW", "필라델피아 반도체": "SOX", "원/달러 환율": "USD/KRW" };
 const COLOR = { up: "#d92d20,#f04438", down: "#1d4ed8,#4f8bff" }; // 라이트,다크 (globals.css --up/--down)
 const MONO = "font=Menlo size=12";
 
-/** /api/plain 평문 → { asOf, rows: [{section,name,symbol,price,change,pct,state,source,error}] } */
+/** /api/menubar 평문 → { asOf, rows: [{section,name,symbol,price,change,pct,state,source,error}] } */
 function parsePlain(text) {
   let asOf = null;
   const rows = [];
@@ -92,7 +100,6 @@ function renderError(message) {
     "⚠ Briefo | size=12",
     "---",
     `시세를 불러오지 못함: ${message.replace(/\|/g, " ")} | color=#b54708`,
-    `${BASE}/api/plain?lite=1 | href=${BASE}/api/plain?lite=1 size=11`,
     "---",
     `대시보드 열기 | href=${BASE}/`,
     "새로고침 | refresh=true",
@@ -101,7 +108,14 @@ function renderError(message) {
 
 async function main() {
   try {
-    const res = await fetch(`${BASE}/api/plain?lite=1`, { signal: AbortSignal.timeout(20_000), redirect: "follow" });
+    if (!TOKEN) throw new Error("대시보드의 메뉴바 연동에서 토큰을 만들어 BRIEFO_TOKEN에 설정하세요");
+    const market = marketForNow();
+    const res = await fetch(`${BASE}/api/menubar?market=${market}`, {
+      headers: { authorization: `Bearer ${TOKEN}` },
+      signal: AbortSignal.timeout(20_000),
+      redirect: "follow",
+    });
+    if (res.status === 401) throw new Error("메뉴바 토큰이 유효하지 않습니다. 대시보드에서 토큰을 재발급하세요");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const parsed = parsePlain(await res.text());
     if (!parsed.rows.length) throw new Error("빈 응답");

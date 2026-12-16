@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import QuoteCard from "./quote-card";
 import BriefingCard from "./briefing-card";
 import WatchlistEditor from "./watchlist-editor";
+import SwiftBarSettings from "./swiftbar-settings";
 import styles from "./dashboard.module.css";
 import { IDLE_REFRESH_MS, onVisible, refreshDelayMs } from "@/lib/refresh";
 
@@ -35,6 +36,7 @@ export default function Dashboard({ email, version }) {
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [swiftbarOpen, setSwiftbarOpen] = useState(false);
   const router = useRouter();
 
   // 자동 갱신: 매 갱신이 끝나면 응답(장중 여부)으로 다음 주기를 정해 setTimeout을 건다.
@@ -160,6 +162,9 @@ export default function Dashboard({ email, version }) {
           <button className={styles.btn} onClick={() => setEditing(true)}>
             관심종목 편집
           </button>
+          <button className={styles.btn} onClick={() => setSwiftbarOpen(true)}>
+            메뉴바 연동
+          </button>
           <form action="/auth/signout" method="post">
             <button className={styles.btnGhost} title={email}>
               로그아웃
@@ -195,6 +200,7 @@ export default function Dashboard({ email, version }) {
           }}
         />
       )}
+      {swiftbarOpen && <SwiftBarSettings onClose={() => setSwiftbarOpen(false)} />}
     </main>
   );
 }

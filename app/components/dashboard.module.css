@@ -41,6 +41,12 @@ a.card:hover { border-color: var(--accent); }
 .itemName { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .itemSym { color: var(--muted); font-size: 12px; }
 .iconBtn { width: 26px; height: 26px; border: 1px solid var(--border); background: transparent; color: var(--text); border-radius: 6px; cursor: pointer; }
+.tokenHelp { color: var(--muted); font-size: 13px; line-height: 1.6; margin-bottom: 12px; }
+.tokenStatus { font-size: 13px; margin-bottom: 12px; }
+.tokenRow { display: flex; gap: 8px; margin-bottom: 12px; }
+.tokenInput { flex: 1; width: 100%; font-family: Menlo, monospace; }
+.tokenActions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.tokenError { color: var(--up); font-size: 13px; margin-bottom: 8px; }
 
 /* AI 시황 브리핑 (#31) */
 .briefing { padding: 14px 16px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 22px; }

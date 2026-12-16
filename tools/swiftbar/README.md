@@ -1,9 +1,11 @@
 # Briefo 메뉴바 플러그인 (SwiftBar / xbar)
 
-`briefo.1m.js` 는 1분마다 Briefo의 가벼운 평문 시세(`/api/plain?lite=1`, 지수·지표만)를 읽어
-macOS 메뉴바에 대표 지수 한 줄을, 드롭다운에 국내·미국 지수와 환율·원자재·금리 전체를 보여줍니다.
+`briefo.1m.js` 는 1분마다 Briefo의 개인별 메뉴바 API(`/api/menubar`)를 읽어
+macOS 메뉴바에 대표 지수 한 줄을, 드롭다운에 현재 시각에 맞는 지수와 개인 관심종목을 보여줍니다.
 상승은 빨강, 하락은 파랑(대시보드와 같은 국내 관례), 실패하면 메뉴바에 ⚠ 가 뜹니다.
 Node 18 이상만 있으면 되고 외부 패키지는 쓰지 않습니다.
+
+평일 KST 08:30–18:10에는 국내 지수·관심종목, 그 밖의 시간에는 미국 지수·관심종목을 표시합니다.
 
 ## 설치 (SwiftBar)
 
@@ -25,23 +27,26 @@ SwiftBar 메뉴의 **Refresh All** 을 누르면 바로 나타납니다. 파일 
 | 환경변수 | 기본값 | 뜻 |
 | --- | --- | --- |
 | `BRIEFO_URL` | `https://briefo-js.vercel.app` | Briefo 주소 (로컬 개발: `http://localhost:3000`) |
-| `BRIEFO_MENUBAR` | `KOSPI;S&P 500` | 메뉴바에 보일 항목 이름 또는 심볼, `;` 구분 (예: `KOSPI;KOSDAQ;원/달러 환율`) |
+| `BRIEFO_TOKEN` | – | Briefo 대시보드의 **메뉴바 연동**에서 발급한 읽기 전용 토큰 |
+| `BRIEFO_MENUBAR` | `KOSPI;S&P 500` | 메뉴바에 보일 항목 이름 또는 심볼, `;` 구분 (예: `KOSPI;삼성전자;S&P 500;NVDA`) |
 
 SwiftBar 는 플러그인 메뉴의 환경변수 설정(`swiftbar.environment`)에서 바꿀 수 있습니다.
-터미널에서 출력만 확인하려면:
+먼저 Briefo 대시보드의 **메뉴바 연동 → 토큰 만들기**를 누르고, 복사한 값을 플러그인의 `BRIEFO_TOKEN` 변수에 넣으세요. 토큰은 비밀번호처럼 취급하고 공유하지 마세요. 대시보드에서 토큰을 폐기하거나 재발급할 수 있습니다.
+
+터미널에서 출력만 확인하려면 토큰도 환경변수로 전달합니다:
 
 ```bash
-BRIEFO_URL=http://localhost:3000 ./tools/swiftbar/briefo.1m.js
+BRIEFO_URL=http://localhost:3000 BRIEFO_TOKEN=brf_... ./tools/swiftbar/briefo.1m.js
 ```
 
 ## xbar
 
 [xbar](https://xbarapp.com) 에서도 같은 파일을 플러그인 폴더(`~/Library/Application Support/xbar/plugins`)에 링크하면 동작합니다.
-설정은 xbar 의 플러그인 변수(`VAR_BRIEFO_URL`, `VAR_BRIEFO_MENUBAR`)로 합니다.
+설정은 xbar 의 플러그인 변수(`VAR_BRIEFO_URL`, `VAR_BRIEFO_TOKEN`, `VAR_BRIEFO_MENUBAR`)로 합니다.
 xbar 는 라이트/다크 두 가지 색 지정(`color=라이트,다크`)을 지원하지 않을 수 있어 색이 단색으로 보일 수 있습니다.
 
 ## 문제 해결
 
 - 메뉴바에 아무것도 안 뜨거나 `env: node: No such file or directory` 가 보이면, 앱이 셸의 PATH 를 못 읽은 것입니다.
   첫 줄을 `#!/opt/homebrew/bin/node` 처럼 `which node` 결과의 절대 경로로 바꾸세요.
-- ⚠ 와 함께 오류 메시지가 보이면 드롭다운의 `/api/plain?lite=1` 링크를 열어 응답을 확인하세요.
+- 메뉴바 토큰 오류가 보이면 대시보드의 **메뉴바 연동**에서 토큰을 재발급하고 SwiftBar 변수도 갱신하세요.
