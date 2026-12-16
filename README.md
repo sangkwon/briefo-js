@@ -75,6 +75,8 @@ Supabase 기본 메일 발송은 시간당 몇 통으로 제한됩니다. 사용
 
 `.env.example` 참고. 로컬은 `.env.local`, Vercel은 프로젝트 환경변수에 넣습니다. 비밀값은 커밋하지 않습니다.
 
+Google Analytics를 사용하려면 GA4 측정 ID를 `NEXT_PUBLIC_GA_MEASUREMENT_ID`에 설정하세요. 값이 없으면 스크립트를 로드하지 않습니다.
+
 ### 3. 로컬 실행
 
 ```bash
