@@ -6,6 +6,7 @@ vi.mock("@/lib/market", () => ({
   krActive: (now) => now.getUTCHours() >= 0 && now.getUTCHours() < 9, // 테스트용: UTC 0~9시(=KST 9~18시)를 장중으로
 }));
 vi.mock("@/lib/format", () => ({ plainText: () => "AS_OF test\nKR_INDEX|코스피|0001|...\n" }));
+vi.mock("@/lib/holidays", async (importOriginal) => ({ ...(await importOriginal()), loadKrCalendar: async () => {} }));
 
 const {
   briefingMode,
@@ -22,6 +23,7 @@ const {
   BRIEFING_IDLE_TTL,
 } = await import("@/lib/briefing");
 const { __clearCache } = await import("@/lib/cache");
+const { rememberKrDays, __clearHolidays } = await import("@/lib/holidays");
 
 const okFetch = (body) =>
   vi.fn(async () => ({ ok: true, status: 200, json: async () => body }));
@@ -30,6 +32,7 @@ const at = (iso) => new Date(iso);
 
 beforeEach(() => {
   __clearCache();
+  __clearHolidays();
   plainData.mockReset();
   plainData.mockResolvedValue({ asOf: "2026-12-14T04:05:00.000Z" });
 });
@@ -187,5 +190,25 @@ describe("getBriefing", () => {
     const body = JSON.parse(fetchImpl.mock.calls[1][1].body);
     expect(body.contents[0].parts[0].text).toContain("장 상태: 미국 정규장 장중");
     expect(JSON.stringify(body)).toContain("S&P500");
+  });
+});
+
+describe("휴장일 (#48)", () => {
+  it("국내 휴장일에는 한국 장 시간에도 us 모드", () => {
+    rememberKrDays([{ date: "20261225", open: false }]);
+    expect(briefingMode(at("2026-12-25T04:00:00Z"))).toBe("us"); // 금 KST 13:00
+    expect(briefingMode(at("2026-12-24T04:00:00Z"))).toBe("kr"); // 목 KST 13:00 (정보 없음 → 평일)
+  });
+
+  it("NYSE 휴장일에는 미국 정규장 시간이어도 장중이 아니다", () => {
+    expect(usRegular(at("2026-12-25T15:00:00Z"))).toBe(false); // 성탄절 ET 10:00
+    expect(usRegular(at("2026-11-26T15:00:00Z"))).toBe(false); // 추수감사절
+    expect(usRegular(at("2026-12-24T15:00:00Z"))).toBe(true);
+    expect(briefingSession("us", at("2026-12-25T15:00:00Z"))).toMatch(/마감 후/);
+  });
+
+  it("국내·미국 모두 휴장이면 3시간 TTL", () => {
+    // 테스트용 krActive 목은 UTC 0~9시만 장중 → UTC 15시는 국내 밖
+    expect(briefingTtl(at("2026-12-25T15:00:00Z"))).toBe(BRIEFING_IDLE_TTL);
   });
 });

@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { krState, usState, usRegularOpen, usRegularClose, usSessionMarks, krActive, krTtl, KR_IDLE_TTL } from "@/lib/market";
 import { plainText, fmtEok } from "@/lib/format";
+import { rememberKrDays, __clearHolidays } from "@/lib/holidays";
 
 describe("장 상태", () => {
   const at = (iso) => new Date(iso);
@@ -100,5 +101,17 @@ describe("미국 정규장 시작 세로선", () => {
   it("장중이면 시작선만, 애프터마켓까지 있으면 시작·마감 둘 다", () => {
     expect(usSessionMarks(pts("2026-12-10T02:00:00Z", "2026-12-10T16:45:00Z"))).toEqual([t("2026-12-10T14:30:00Z")]);
     expect(usSessionMarks(pts("2026-12-10T02:00:00Z", "2026-12-11T00:00:00Z"))).toEqual([t("2026-12-10T14:30:00Z"), t("2026-12-10T21:00:00Z")]);
+  });
+});
+
+describe("국내 휴장일 (#48)", () => {
+  const at = (iso) => new Date(iso);
+  it("KIS가 휴장이라고 한 평일은 krActive가 아니다", () => {
+    __clearHolidays();
+    rememberKrDays([{ date: "20261231", open: false }]);
+    expect(krActive(at("2026-12-31T10:00:00+09:00"))).toBe(false);
+    expect(krTtl(60_000, at("2026-12-31T10:00:00+09:00"))).toBe(KR_IDLE_TTL);
+    expect(krActive(at("2026-12-30T10:00:00+09:00"))).toBe(true);
+    __clearHolidays();
   });
 });
