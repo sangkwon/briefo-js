@@ -1,0 +1,31 @@
+# 의존성 자동 업데이트 (#50)
+# 주간으로 npm·GitHub Actions 업데이트 PR을 만든다. 마이너·패치는 생태계별로 한 PR에 묶고,
+# 메이저는 깨질 수 있어 개별 PR로 둔다. 모든 PR은 기존 CI(lint·test·build)가 검증한다.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Seoul
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "deps"
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Seoul
+    commit-message:
+      prefix: "ci"
+    groups:
+      actions-minor-patch:
+        update-types: [minor, patch]
