@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/nextjs";
 import { getUser } from "@/lib/supabase/server";
 import { listWatchlist } from "@/lib/watchlist";
 import { geminiConfig } from "@/lib/gemini";
@@ -19,6 +20,7 @@ export async function GET() {
     return Response.json({ enabled: true, ...result }, { headers: NO_STORE });
   } catch (e) {
     console.error("[movers]", e);
+    Sentry.captureException(e, { tags: { area: "movers" } });
     return Response.json({ enabled: true, error: e?.message || String(e) }, { status: 502, headers: NO_STORE });
   }
 }

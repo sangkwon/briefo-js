@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/nextjs";
 import { getUser } from "@/lib/supabase/server";
 import { listWatchlist } from "@/lib/watchlist";
 import { getBriefing } from "@/lib/briefing";
@@ -21,6 +22,7 @@ export async function GET() {
     return Response.json({ enabled: true, ...briefing }, { headers: NO_STORE });
   } catch (e) {
     console.error("[briefing]", e);
+    Sentry.captureException(e, { tags: { area: "briefing" } });
     return Response.json({ enabled: true, error: e?.message || String(e) }, { status: 502, headers: NO_STORE });
   }
 }
