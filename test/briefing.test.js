@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const plainData = vi.fn();
-vi.mock("@/lib/market", () => ({
+vi.mock("@/lib/market", async (importOriginal) => ({
+  usRegular: (await importOriginal()).usRegular,
   plainData: (...a) => plainData(...a),
   krActive: (now) => now.getUTCHours() >= 0 && now.getUTCHours() < 9, // 테스트용: UTC 0~9시(=KST 9~18시)를 장중으로
 }));
