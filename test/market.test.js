@@ -14,11 +14,25 @@ describe("장 상태", () => {
   it("세션이 어제면 CLOSED", () => {
     expect(krState("20261207", at("2026-12-08T10:00:00+09:00"))).toBe("CLOSED");
   });
-  it("미국: 마지막 분봉 90분 이내면 OPEN", () => {
-    const now = Date.now();
+  it("미국: 정규장 시간이고 마지막 분봉 30분 이내면 OPEN", () => {
+    const now = Date.parse("2026-12-14T15:00:00Z"); // 월 ET 10:00
     expect(usState([{ t: now - 60e3, v: 1 }], now)).toBe("OPEN");
     expect(usState([{ t: now - 3 * 3600e3, v: 1 }], now)).toBe("CLOSED");
     expect(usState([], now)).toBe("NODATA");
+  });
+  it("미국: 주간거래·프리마켓 분봉이 방금 왔어도 정규장 전이면 CLOSED", () => {
+    const now = Date.parse("2026-12-21T07:16:00Z"); // 월 KST 16:16 = ET 02:16
+    expect(usState([{ t: now - 60e3, v: 1 }], now)).toBe("CLOSED");
+    const pre = Date.parse("2026-12-14T14:00:00Z"); // ET 09:00 프리마켓
+    expect(usState([{ t: pre - 60e3, v: 1 }], pre)).toBe("CLOSED");
+  });
+  it("미국: 애프터마켓·서머타임·휴장일", () => {
+    const after = Date.parse("2026-12-14T21:30:00Z"); // ET 16:30
+    expect(usState([{ t: after - 60e3, v: 1 }], after)).toBe("CLOSED");
+    const edt = Date.parse("2026-07-15T13:45:00Z"); // EDT 09:45
+    expect(usState([{ t: edt - 60e3, v: 1 }], edt)).toBe("OPEN");
+    const xmas = Date.parse("2026-12-25T15:00:00Z"); // 성탄절 ET 10:00
+    expect(usState([{ t: xmas - 60e3, v: 1 }], xmas)).toBe("CLOSED");
   });
 });
 
