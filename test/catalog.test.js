@@ -1,5 +1,7 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import {
+  DEFAULT_WATCHLIST,
   KR_INDEXES,
   US_INDEXES,
   MACROS,
@@ -52,5 +54,19 @@ describe("네이버페이 증권 링크", () => {
     expect(naverUsCode("MU")).toBe("MU.O");
     expect(naverUsCode("BRK.B", "NYS")).toBe("BRKb");
     expect(naverUsStockUrl("NVDA", "NAS")).toBe(`${N}/worldstock/stock/NVDA.O/total`);
+  });
+});
+
+describe("기본 관심종목", () => {
+  it("DB 트리거(가장 최근 마이그레이션)가 채우는 목록과 같다", () => {
+    const dir = new URL("../supabase/migrations/", import.meta.url);
+    const sql = readdirSync(dir)
+      .sort()
+      .map((f) => readFileSync(new URL(f, dir), "utf8"))
+      .filter((s) => s.includes("function public.seed_default_watchlist()"))
+      .at(-1);
+    const rows = [...sql.matchAll(/\(new\.id, '(\w+)', '([^']+)', '([^']+)', (?:null|'(\w+)'), (\d+)\)/g)];
+    expect(rows.map(([, market, symbol, name, exchange]) => ({ market, symbol, name, ...(exchange && { exchange }) }))).toEqual(DEFAULT_WATCHLIST);
+    expect(rows.map((r) => Number(r[5]))).toEqual(DEFAULT_WATCHLIST.map((_, i) => i + 1));
   });
 });

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
 import LoginForm from "./login-form";
@@ -9,7 +10,14 @@ export const metadata = { title: "로그인 · Briefo" };
 async function LoginBody({ searchParams }) {
   if (await getUser()) redirect("/");
   const { error } = await searchParams;
-  return <LoginForm linkError={error === "link"} />;
+  return (
+    <>
+      <LoginForm linkError={error === "link"} />
+      <Link href="/" className={styles.back}>
+        로그인 없이 지수 보기
+      </Link>
+    </>
+  );
 }
 
 export default function LoginPage({ searchParams }) {
