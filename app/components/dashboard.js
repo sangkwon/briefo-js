@@ -7,6 +7,7 @@ import QuoteCard from "./quote-card";
 import BriefingCard from "./briefing-card";
 import WatchlistEditor from "./watchlist-editor";
 import SwiftBarSettings from "./swiftbar-settings";
+import LoginRequired from "./login-required";
 import styles from "./dashboard.module.css";
 import { IDLE_REFRESH_MS, onVisible, refreshDelayMs } from "@/lib/refresh";
 
@@ -29,7 +30,7 @@ const moverIds = (data) =>
     .sort()
     .join(",");
 
-/** guest: 로그아웃 상태. 공용 지수·지표만 읽기 전용으로 보여준다 (관심종목·AI·메뉴바 연동 없음, #42) */
+/** guest: 로그아웃 상태. 공용 지수·지표만 읽기 전용으로 보여주고, 관심종목 편집·메뉴바 연동을 누르면 로그인을 안내한다 (#42) */
 export default function Dashboard({ guest = false, email, version }) {
   const [data, setData] = useState(null);
   const [reasons, setReasons] = useState({});
@@ -162,24 +163,22 @@ export default function Dashboard({ guest = false, email, version }) {
           <button className={styles.btn} onClick={load} disabled={loading}>
             {loading ? "갱신 중…" : "새로고침"}
           </button>
+          <button className={styles.btn} onClick={() => setEditing(true)}>
+            관심종목 편집
+          </button>
+          <button className={styles.btn} onClick={() => setSwiftbarOpen(true)}>
+            메뉴바 연동
+          </button>
           {guest ? (
             <Link className={styles.btn} href="/login">
               로그인
             </Link>
           ) : (
-            <>
-              <button className={styles.btn} onClick={() => setEditing(true)}>
-                관심종목 편집
+            <form action="/auth/signout" method="post">
+              <button className={styles.btnGhost} title={email}>
+                로그아웃
               </button>
-              <button className={styles.btn} onClick={() => setSwiftbarOpen(true)}>
-                메뉴바 연동
-              </button>
-              <form action="/auth/signout" method="post">
-                <button className={styles.btnGhost} title={email}>
-                  로그아웃
-                </button>
-              </form>
-            </>
+            </form>
           )}
         </div>
       </header>
@@ -207,7 +206,9 @@ export default function Dashboard({ guest = false, email, version }) {
           ) : null,
         )}
 
-      {editing && (
+      {guest && editing && <LoginRequired feature="관심종목 편집" onClose={() => setEditing(false)} />}
+      {guest && swiftbarOpen && <LoginRequired feature="메뉴바 연동" onClose={() => setSwiftbarOpen(false)} />}
+      {!guest && editing && (
         <WatchlistEditor
           onClose={(changed) => {
             setEditing(false);
@@ -215,7 +216,7 @@ export default function Dashboard({ guest = false, email, version }) {
           }}
         />
       )}
-      {swiftbarOpen && <SwiftBarSettings onClose={() => setSwiftbarOpen(false)} />}
+      {!guest && swiftbarOpen && <SwiftBarSettings onClose={() => setSwiftbarOpen(false)} />}
     </main>
   );
 }

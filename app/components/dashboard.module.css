@@ -3,8 +3,8 @@
 .logo { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
 .brand { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .version { font-size: 11px; color: var(--flat); opacity: 0.8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.meta { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
-.btn { padding: 6px 12px; border: 1px solid var(--border); background: var(--card); color: var(--text); border-radius: 8px; cursor: pointer; font-size: 13px; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.btn { white-space: nowrap; padding: 6px 12px; border: 1px solid var(--border); background: var(--card); color: var(--text); border-radius: 8px; cursor: pointer; font-size: 13px; }
 .btn:disabled { opacity: 0.6; cursor: default; }
 .btnGhost { padding: 6px 10px; border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 13px; }
 .banner { padding: 10px 14px; border-radius: 8px; background: color-mix(in srgb, var(--up) 12%, transparent); color: var(--up); margin-bottom: 16px; font-size: 14px; }
