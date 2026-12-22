@@ -7,3 +7,4 @@
 .button:disabled { opacity: 0.6; cursor: default; }
 .error { color: var(--down); font-size: 13px; }
 .note { font-size: 14px; line-height: 1.6; }
+.back { display: inline-block; margin-top: 18px; color: var(--muted); font-size: 13px; text-decoration: underline; }

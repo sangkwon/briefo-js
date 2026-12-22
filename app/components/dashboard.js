@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import QuoteCard from "./quote-card";
 import BriefingCard from "./briefing-card";
@@ -28,7 +29,8 @@ const moverIds = (data) =>
     .sort()
     .join(",");
 
-export default function Dashboard({ email, version }) {
+/** guest: 로그아웃 상태. 공용 지수·지표만 읽기 전용으로 보여준다 (관심종목·AI·메뉴바 연동 없음, #42) */
+export default function Dashboard({ guest = false, email, version }) {
   const [data, setData] = useState(null);
   const [reasons, setReasons] = useState({});
   // AI 줄 상태 (#37): unknown(첫 응답 전) | on | off(키 없음 → 줄 숨김), loading: 요청 중
@@ -99,7 +101,8 @@ export default function Dashboard({ email, version }) {
     timer.current = null;
     setLoading(true);
     try {
-      const res = await fetch("/api/quotes", { cache: "no-store" });
+      // 공용 시세는 브라우저·CDN 캐시(30초)를 그대로 쓴다
+      const res = guest ? await fetch("/api/market") : await fetch("/api/quotes", { cache: "no-store" });
       if (res.status === 401) {
         router.replace("/login");
         return;
@@ -109,7 +112,7 @@ export default function Dashboard({ email, version }) {
       delay.current = refreshDelayMs(json);
       setData(json);
       setError(null);
-      loadReasons(json);
+      if (!guest) loadReasons(json);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -117,7 +120,7 @@ export default function Dashboard({ email, version }) {
     }
     lastAt.current = Date.now();
     schedule(delay.current);
-  }, [router, schedule, loadReasons]);
+  }, [guest, router, schedule, loadReasons]);
 
   useEffect(() => {
     loadRef.current = load;
@@ -159,21 +162,33 @@ export default function Dashboard({ email, version }) {
           <button className={styles.btn} onClick={load} disabled={loading}>
             {loading ? "갱신 중…" : "새로고침"}
           </button>
-          <button className={styles.btn} onClick={() => setEditing(true)}>
-            관심종목 편집
-          </button>
-          <button className={styles.btn} onClick={() => setSwiftbarOpen(true)}>
-            메뉴바 연동
-          </button>
-          <form action="/auth/signout" method="post">
-            <button className={styles.btnGhost} title={email}>
-              로그아웃
-            </button>
-          </form>
+          {guest ? (
+            <Link className={styles.btn} href="/login">
+              로그인
+            </Link>
+          ) : (
+            <>
+              <button className={styles.btn} onClick={() => setEditing(true)}>
+                관심종목 편집
+              </button>
+              <button className={styles.btn} onClick={() => setSwiftbarOpen(true)}>
+                메뉴바 연동
+              </button>
+              <form action="/auth/signout" method="post">
+                <button className={styles.btnGhost} title={email}>
+                  로그아웃
+                </button>
+              </form>
+            </>
+          )}
         </div>
       </header>
 
-      <BriefingCard />
+      {guest ? (
+        <p className={styles.guestNote}>로그인하면 관심종목 시세와 AI 시황 브리핑을 함께 볼 수 있습니다.</p>
+      ) : (
+        <BriefingCard />
+      )}
 
       {error && <p className={styles.banner}>시세를 불러오지 못했습니다: {error}</p>}
       {!data && !error && <p className={styles.loading}>시세를 불러오는 중…</p>}
