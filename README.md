@@ -3,6 +3,8 @@
 국내·해외 시세 대시보드와 시세 API. 로그인한 사용자마다 관심종목을 따로 관리합니다.
 [stock-viewer](https://github.com/sangkwon/stock-viewer)(Python·KRX·Slack)를 Next.js로 새로 만든 버전이고, Slack 리포트는 없습니다.
 
+![Briefo 대시보드: AI 시황 브리핑, 국내·해외 지수와 관심종목 카드](docs/images/dashboard.png)
+
 - **데이터**: 한국투자증권 Open API(KIS). KIS에 없는 항목(금·브렌트유·미국채 금리, KIS 조회 실패 시 해외지수)만 야후 파이낸스로 보조합니다. 카드 오른쪽 아래에 출처가 표시됩니다.
 - **인증·DB**: Supabase (이메일 로그인 링크, Postgres + RLS)
 - **배포**: Vercel (서울 리전 `icn1`)
