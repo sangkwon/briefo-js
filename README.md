@@ -35,7 +35,7 @@
 | `GET /api/quotes` | 로그인 | 대시보드 JSON (공통 섹션 + 본인 관심종목) |
 | `GET/POST/PUT/DELETE /api/watchlist` | 로그인 | 관심종목 조회/추가(`{market:"KR"|"US", symbol}`)/정렬(`{ids}`)/삭제(`?id=`) |
 | `GET /api/market` | 없음 | 로그아웃 화면용 JSON (지수·지표만, CDN 30초 캐시) |
-| `GET /api/plain` | 없음 | 스크립트·AI 에이전트용 평문 시세 (기본 관심종목 기준). 끝의 `FLOW_` 섹션에 코스피·코스닥과 국내 종목의 외국인·기관·개인 순매수(당일 장중 + 최근 5거래일, 억원). `?lite=1` 이면 지수·지표(`KR_INDEX`, `US_INDEX`, `MACRO`)만 빠르게, `?sections=KR_INDEX,MACRO` 처럼 골라 받기도 가능(`KR_STOCK`, `US_STOCK`, `FLOW` 포함) |
+| `GET /api/plain` | 선택 (메뉴바 토큰) | 스크립트·AI 에이전트용 평문 시세. 기본 관심종목 기준이며, `Authorization: Bearer brf_…`(메뉴바 토큰)를 보내면 그 계정의 관심종목, `?symbols=005930,NVDA` 처럼 적으면 그 종목(국내 6자리 코드·미국 티커, 최대 20개, 토큰 불필요, 토큰보다 우선). 끝의 `FLOW_` 섹션에 코스피·코스닥과 국내 종목의 외국인·기관·개인 순매수(당일 장중 + 최근 5거래일, 억원). `?lite=1` 이면 지수·지표(`KR_INDEX`, `US_INDEX`, `MACRO`)만 빠르게, `?sections=KR_INDEX,MACRO` 처럼 골라 받기도 가능(`KR_STOCK`, `US_STOCK`, `FLOW` 포함) |
 | `GET/POST/DELETE /api/swiftbar-token` | 로그인 | 개인 관심종목을 SwiftBar에서 읽을 수 있는 단일 읽기 전용 토큰 생성·상태 확인·폐기 |
 | `GET /api/menubar` | 메뉴바 토큰 | 토큰 소유자의 국내·미국 지수와 개인 관심종목을 평문으로 조회 |
 | `/manifest.webmanifest` | 없음 | 웹앱 매니페스트. Chrome "앱으로 설치"·Safari "Dock에 추가"로 독립 창 앱처럼 사용 |

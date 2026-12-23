@@ -142,7 +142,7 @@ describe("searchSymbols", () => {
 
 describe("symbolIndex (마스터 받기)", async () => {
   const { vi, beforeEach, afterEach } = await import("vitest");
-  const { symbolIndex, findSymbols, __resetSymbolIndex } = await import("@/lib/symbols");
+  const { symbolIndex, findSymbols, resolveSymbols, __resetSymbolIndex } = await import("@/lib/symbols");
   const kr = zip("kospi_code.mst", join(Array.from({ length: 1200 }, (_, i) => krLine(String(100000 + i), i === 0 ? SAMSUNG : `N${i}`, "ST"))));
   const kq = zip("kosdaq_code.mst", join([krLine("000250", "ABC", "ST", 221)]));
   const us = zip("nasmst.cod", join([usLine("NAS", "AAPL", APPLE_KO, "APPLE INC", "2")]));
@@ -194,5 +194,24 @@ describe("symbolIndex (마스터 받기)", async () => {
   it("다운로드에 타임아웃 신호를 건다", async () => {
     await symbolIndex();
     expect(fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("resolveSymbols: 이름·거래소를 붙이고 없는 종목은 unknown으로 (#51)", async () => {
+    const picked = [{ market: "US", symbol: "AAPL" }, { market: "US", symbol: "ZZZZZ" }, { market: "KR", symbol: "100000" }];
+    expect(await resolveSymbols(picked)).toEqual({
+      watchlist: [
+        { market: "US", symbol: "AAPL", name: "애플", exchange: "NAS" },
+        { market: "KR", symbol: "100000", name: "삼성전자" },
+      ],
+      unknown: [{ market: "US", symbol: "ZZZZZ" }],
+    });
+  });
+
+  it("resolveSymbols: 색인을 못 받으면 코드만으로 조회하게 한다", async () => {
+    fetchMock.mockImplementation(async () => new Response("down", { status: 503 }));
+    expect(await resolveSymbols([{ market: "US", symbol: "AAPL" }])).toEqual({
+      watchlist: [{ market: "US", symbol: "AAPL", name: "AAPL" }],
+      unknown: [],
+    });
   });
 });
