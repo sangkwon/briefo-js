@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { usHolidays, usMarketHoliday, krOpenDay, rememberKrDays, loadKrCalendar, kstYmd, __clearHolidays } from "@/lib/holidays";
+import { usHolidays, usMarketHoliday, usCloseTime, krOpenDay, rememberKrDays, loadKrCalendar, kstYmd, __clearHolidays } from "@/lib/holidays";
 import { __clearCache } from "@/lib/cache";
 import { parseHolidays } from "@/lib/kis/parse";
 
@@ -31,6 +31,27 @@ describe("미국 NYSE 휴장일", () => {
 
   it("평일은 휴장일이 아니다", () => {
     expect(usMarketHoliday("20261218")).toBe(false);
+  });
+
+  it("2028년 (새해 토 → 대체 휴일 없음)", () => {
+    expect([...usHolidays(2028)].sort()).toEqual([
+      "20280117", "20280221", "20280414", "20280529", "20280619",
+      "20280704", "20280904", "20281123", "20281225",
+    ]);
+  });
+
+  it("조기 폐장일은 13:00, 그 밖에는 16:00에 끝난다 (#67)", () => {
+    for (const ymd of ["20261127", "20261224", "20271126", "20280703", "20281124"]) {
+      expect(usCloseTime(ymd)).toBe("13:00");
+      expect(usMarketHoliday(ymd)).toBe(false); // 휴장이 아니라 일찍 끝나는 날
+    }
+    expect(usCloseTime("20261223")).toBe("16:00");
+    expect(usCloseTime("20261231")).toBe("16:00"); // 채권만 조기 마감
+  });
+
+  it("임시 휴장일도 휴장이다 (#67)", () => {
+    expect(usMarketHoliday("20250109")).toBe(true); // 카터 전 대통령 애도일
+    expect(usMarketHoliday("20250110")).toBe(false);
   });
 });
 
