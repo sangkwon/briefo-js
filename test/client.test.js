@@ -57,6 +57,73 @@ describe("KIS client", () => {
   });
 });
 
+describe("만료 전에 거부된 토큰 (#72)", () => {
+  const later = () => Date.now() + 3600e3;
+  /** good에 든 토큰만 받아 주는 KIS. issued: 발급 때마다 차례로 줄 토큰 */
+  function fakeKis({ good, issued = [], code = "EGW00121", status = 500 }) {
+    const calls = { issue: 0, get: 0 };
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
+      if (String(url).endsWith("/oauth2/tokenP")) {
+        const token = issued[Math.min(calls.issue++, issued.length - 1)];
+        return json({ access_token: token, expires_in: 86400 });
+      }
+      calls.get++;
+      if (good.includes(init.headers.authorization.replace("Bearer ", ""))) return json({ rt_cd: "0", output: { ok: 1 } });
+      return json({ rt_cd: "1", msg_cd: code, msg1: "토큰 거부" }, { status });
+    });
+    return calls;
+  }
+  function memoryStore(token) {
+    const store = { value: { token, expiresAt: later() }, get: async () => store.value, set: async (v) => void (store.value = v) };
+    setTokenStore(store);
+    return store;
+  }
+
+  it.each([
+    ["EGW00121", 500],
+    ["EGW00123", 500],
+    ["OTHER", 401],
+  ])("%s(HTTP %i): 저장소의 같은 토큰을 다시 쓰지 않고 새로 발급해 저장한다", async (code, status) => {
+    const store = memoryStore("OLD");
+    const calls = fakeKis({ good: ["NEW"], issued: ["NEW"], code, status });
+    expect((await kisGet("/x", "TR", {})).output.ok).toBe(1);
+    expect(store.value.token).toBe("NEW");
+    await kisGet("/y", "TR", {});
+    expect(calls).toEqual({ issue: 1, get: 3 });
+  });
+
+  it("다른 인스턴스가 이미 새 토큰을 저장했으면 발급하지 않는다", async () => {
+    const store = memoryStore("OLD");
+    await getAccessToken(); // OLD를 메모리에 올린다
+    store.value = { token: "NEW", expiresAt: later() };
+    const calls = fakeKis({ good: ["NEW"], issued: ["UNUSED"] });
+    await kisGet("/x", "TR", {});
+    expect(calls.issue).toBe(0);
+  });
+
+  it("동시에 거부돼도 한 번만 발급한다", async () => {
+    memoryStore("OLD");
+    const calls = fakeKis({ good: ["NEW"], issued: ["NEW"] });
+    await Promise.all(["/a", "/b", "/c"].map((p) => kisGet(p, "TR", {})));
+    expect(calls.issue).toBe(1);
+  });
+
+  it("새 토큰까지 계속 거부되면 1분 안에는 다시 발급하지 않고, 지나면 다시 시도한다", async () => {
+    memoryStore("OLD");
+    const good = [];
+    const calls = fakeKis({ good, issued: ["NEW1", "NEW2"] });
+    await expect(kisGet("/x", "TR", {})).rejects.toMatchObject({ code: "EGW00121" });
+    await expect(kisGet("/x", "TR", {})).rejects.toMatchObject({ code: "TOKEN_REJECTED" });
+    expect(calls.issue).toBe(1);
+
+    const now = Date.now();
+    vi.spyOn(Date, "now").mockReturnValue(now + 61e3);
+    good.push("NEW2");
+    await kisGet("/x", "TR", {});
+    expect(calls.issue).toBe(2);
+  });
+});
+
 describe("속도 제한", () => {
   it("호출 간격을 고르게 벌린다", async () => {
     const times = [];
