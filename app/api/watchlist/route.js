@@ -2,6 +2,7 @@ import { getUser } from "@/lib/supabase/server";
 import { listWatchlist, addWatchlistItem, removeWatchlistItem, reorderWatchlist } from "@/lib/watchlist";
 import { domesticSymbolInfo, overseasSymbolInfo } from "@/lib/kis/quotes";
 import { KR_CODE, US_SYMBOL } from "@/lib/catalog";
+import { readJsonObject } from "@/lib/request";
 
 const unauthorized = () => Response.json({ error: "로그인이 필요합니다" }, { status: 401 });
 const bad = (msg, status = 400) => Response.json({ error: msg }, { status });
@@ -15,7 +16,7 @@ export async function GET() {
 export async function POST(request) {
   const user = await getUser();
   if (!user) return unauthorized();
-  const body = await request.json().catch(() => ({}));
+  const body = await readJsonObject(request);
   const market = body.market;
   const symbol = String(body.symbol || "").trim().toUpperCase();
 
@@ -56,7 +57,7 @@ export async function DELETE(request) {
 // { ids: [3, 1, 2] } 순서로 정렬
 export async function PUT(request) {
   if (!(await getUser())) return unauthorized();
-  const { ids } = await request.json().catch(() => ({}));
+  const { ids } = await readJsonObject(request);
   if (!Array.isArray(ids) || !ids.every((x) => Number.isInteger(x))) return bad("ids 배열이 필요합니다");
   await reorderWatchlist(ids);
   return new Response(null, { status: 204 });

@@ -4,6 +4,7 @@ import { listWatchlist } from "@/lib/watchlist";
 import { geminiConfig } from "@/lib/gemini";
 import { findSymbols } from "@/lib/symbols";
 import { MAX_TEXT, extractTargets, resolveTargets } from "@/lib/nl-add";
+import { readJsonObject } from "@/lib/request";
 
 export const maxDuration = 60;
 
@@ -14,7 +15,7 @@ export async function POST(request) {
   if (!(await getUser())) return Response.json({ error: "로그인이 필요합니다" }, { status: 401 });
   const config = geminiConfig();
   if (!config.apiKey) return Response.json({ enabled: false, error: "GEMINI_API_KEY가 없어 쓸 수 없습니다" }, { status: 503, headers: NO_STORE });
-  const { text } = await request.json().catch(() => ({}));
+  const { text } = await readJsonObject(request);
   const input = String(text || "").trim().slice(0, MAX_TEXT);
   if (!input) return Response.json({ error: "문장을 입력하세요" }, { status: 400, headers: NO_STORE });
   try {
