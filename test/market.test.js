@@ -112,6 +112,18 @@ describe("미국 정규장 시작 세로선", () => {
     expect(usRegularClose(pts("2026-12-10T02:00:00Z", "2026-12-11T00:00:00Z"))).toBe(t("2026-12-10T21:00:00Z"));
     expect(usRegularClose(pts("2026-07-15T02:00:00Z", "2026-07-15T23:00:00Z"))).toBe(t("2026-07-15T20:00:00Z"));
   });
+  it("조기 폐장일은 마감선이 13:00 ET (#67)", () => {
+    expect(usRegularClose(pts("2026-12-24T02:00:00Z", "2026-12-24T22:00:00Z"))).toBe(t("2026-12-24T18:00:00Z"));
+    expect(usRegularClose(pts("2028-07-03T02:00:00Z", "2028-07-03T21:00:00Z"))).toBe(t("2028-07-03T17:00:00Z")); // 서머타임
+    expect(usRegularClose(pts("2026-12-24T02:00:00Z", "2026-12-24T17:30:00Z"))).toBeNull(); // 아직 장중
+    expect(usRegularClose([])).toBeNull();
+  });
+  it("조기 폐장 뒤에는 새 분봉이 와도 CLOSED (#67)", () => {
+    const open = t("2026-12-24T17:59:00Z");
+    const closed = t("2026-12-24T18:00:00Z");
+    expect(usState([{ t: open - 60e3, v: 1 }], open)).toBe("OPEN");
+    expect(usState([{ t: closed - 60e3, v: 1 }], closed)).toBe("CLOSED");
+  });
   it("장중이면 시작선만, 애프터마켓까지 있으면 시작·마감 둘 다", () => {
     expect(usSessionMarks(pts("2026-12-10T02:00:00Z", "2026-12-10T16:45:00Z"))).toEqual([t("2026-12-10T14:30:00Z")]);
     expect(usSessionMarks(pts("2026-12-10T02:00:00Z", "2026-12-11T00:00:00Z"))).toEqual([t("2026-12-10T14:30:00Z"), t("2026-12-10T21:00:00Z")]);

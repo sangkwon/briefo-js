@@ -208,6 +208,12 @@ describe("휴장일 (#48)", () => {
     expect(briefingSession("us", at("2026-12-25T15:00:00Z"))).toMatch(/마감 후/);
   });
 
+  it("조기 폐장일은 13:00 ET부터 마감 후 (#67)", () => {
+    expect(briefingSession("us", at("2026-12-24T17:59:00Z"))).toMatch(/장중/);
+    expect(briefingSession("us", at("2026-12-24T18:00:00Z"))).toMatch(/마감 후/); // KST 25일 03:00
+    expect(briefingTtl(at("2026-12-24T18:00:00Z"))).toBe(BRIEFING_IDLE_TTL);
+  });
+
   it("국내·미국 모두 휴장이면 3시간 TTL", () => {
     // 테스트용 krActive 목은 UTC 0~9시만 장중 → UTC 15시는 국내 밖
     expect(briefingTtl(at("2026-12-25T15:00:00Z"))).toBe(BRIEFING_IDLE_TTL);
