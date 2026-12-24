@@ -37,6 +37,7 @@ vi.mock("@/lib/kis/quotes", () => ({
 
 const quotes = await import("@/app/api/quotes/route");
 const watchlist = await import("@/app/api/watchlist/route");
+const parse = await import("@/app/api/watchlist/parse/route");
 const movers = await import("@/app/api/movers/route");
 const symbols = await import("@/app/api/symbols/route");
 const briefing = await import("@/app/api/briefing/route");
@@ -131,7 +132,7 @@ describe("/api/watchlist", () => {
   });
 
   it("POST: 잘못된 입력은 KIS를 부르지 않고 400", async () => {
-    for (const body of [{}, "{", { market: "JP", symbol: "7203" }, { market: "KR", symbol: "5930" }, { market: "US", symbol: "삼성" }]) {
+    for (const body of [{}, "{", "null", "1", { market: "JP", symbol: "7203" }, { market: "KR", symbol: "5930" }, { market: "US", symbol: "삼성" }]) {
       expect((await watchlist.POST(req("/api/watchlist", "POST", body))).status).toBe(400);
     }
     expect(m.domesticSymbolInfo).not.toHaveBeenCalled();
@@ -155,7 +156,7 @@ describe("/api/watchlist", () => {
   });
 
   it("PUT: ids가 정수 배열이 아니면 400", async () => {
-    for (const body of [{}, "{", { ids: "1,2" }, { ids: ["1"] }, { ids: [1.5] }]) {
+    for (const body of [{}, "{", "null", "1", { ids: "1,2" }, { ids: ["1"] }, { ids: [1.5] }]) {
       expect((await watchlist.PUT(req("/api/watchlist", "PUT", body))).status).toBe(400);
     }
   });
@@ -178,6 +179,15 @@ describe("/api/watchlist", () => {
     await watchlist.PUT(req("/api/watchlist", "PUT", { ids: [5, 4] }));
     await watchlist.DELETE(req("/api/watchlist?id=4", "DELETE"));
     expect(others()).toEqual(before);
+  });
+});
+
+describe("POST /api/watchlist/parse", () => {
+  it("본문에 문장이 없으면 400", async () => {
+    db.login("user-a");
+    for (const body of [{}, "{", "null", { text: " " }]) {
+      expect((await parse.POST(req("/api/watchlist/parse", "POST", body))).status).toBe(400);
+    }
   });
 });
 
