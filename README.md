@@ -21,6 +21,9 @@
 
 - Chrome·Edge: 주소창의 설치 아이콘 또는 메뉴의 "앱으로 설치"
 - Safari(macOS Sonoma 이상): 파일 → "Dock에 추가"
+- 아이폰 Safari: 공유 → "홈 화면에 추가"
+
+아이폰 홈화면 앱은 Safari와 로그인 정보를 공유하지 않아 메일 링크로 로그인할 수 없습니다. 컴퓨터에서 로그인한 대시보드의 **아이폰 연결**을 눌러 나온 8자리 코드를 앱의 로그인 화면에 입력하세요. 코드는 5분 동안 한 번만 쓸 수 있습니다.
 
 ### macOS 메뉴바 (SwiftBar)
 
@@ -31,12 +34,14 @@
 | 경로 | 인증 | 내용 |
 |---|---|---|
 | `/` | 선택 | 로그아웃 상태에서는 지수·지표만. 로그인하면 전체 대시보드: 국내 지수(+시장 순매수), 국내/해외 관심종목, 해외 지수, 글로벌 지표. 5분마다 갱신 |
-| `/login` | – | 이메일로 로그인 링크 받기 |
+| `/login` | – | 이메일로 로그인 링크 받기, 일회용 코드로 로그인 |
 | `GET /api/quotes` | 로그인 | 대시보드 JSON (공통 섹션 + 본인 관심종목) |
 | `GET/POST/PUT/DELETE /api/watchlist` | 로그인 | 관심종목 조회/추가(`{market:"KR"|"US", symbol}`)/정렬(`{ids}`)/삭제(`?id=`) |
 | `GET /api/market` | 없음 | 로그아웃 화면용 JSON (지수·지표만, CDN 30초 캐시) |
 | `GET /api/plain` | 선택 (메뉴바 토큰) | 스크립트·AI 에이전트용 평문 시세. 기본 관심종목 기준이며, `Authorization: Bearer brf_…`(메뉴바 토큰)를 보내면 그 계정의 관심종목, `?symbols=005930,NVDA` 처럼 적으면 그 종목(국내 6자리 코드·미국 티커, 최대 20개, 토큰 불필요, 토큰보다 우선). 끝의 `FLOW_` 섹션에 코스피·코스닥과 국내 종목의 외국인·기관·개인 순매수(당일 장중 + 최근 5거래일, 억원). `?lite=1` 이면 지수·지표(`KR_INDEX`, `US_INDEX`, `MACRO`)만 빠르게, `?sections=KR_INDEX,MACRO` 처럼 골라 받기도 가능(`KR_STOCK`, `US_STOCK`, `FLOW` 포함) |
 | `GET/POST/DELETE /api/swiftbar-token` | 로그인 | 개인 관심종목을 SwiftBar에서 읽을 수 있는 단일 읽기 전용 토큰 생성·상태 확인·폐기 |
+| `POST /api/login-code` | 로그인 | 아이폰 홈화면 앱용 일회용 로그인 코드 발급 (5분, 계정당 하나) |
+| `POST /api/login-code/redeem` | 일회용 코드 | 코드(`{code}`)를 로그인 세션 쿠키로 교환. 접속 주소마다 10분에 10번까지 |
 | `GET /api/menubar` | 메뉴바 토큰 | 토큰 소유자의 국내·미국 지수와 개인 관심종목을 평문으로 조회 |
 | `/manifest.webmanifest` | 없음 | 웹앱 매니페스트. Chrome "앱으로 설치"·Safari "Dock에 추가"로 독립 창 앱처럼 사용 |
 
@@ -53,7 +58,7 @@ lib/kis/parse.js     KIS 응답 → 공통 시세 형태 (테스트 대상)
 lib/market.js        카드 조립, 캐시
 lib/catalog.js       공통 섹션(지수·지표) 목록, 기본 관심종목
 tools/swiftbar       macOS 메뉴바 플러그인 (SwiftBar/xbar, /api/menubar 읽기 전용 토큰)
-supabase/migrations  DB 스키마 (관심종목, KIS 공유 토큰, 메뉴바 토큰 해시)
+supabase/migrations  DB 스키마 (관심종목, KIS 공유 토큰, 메뉴바 토큰 해시, 일회용 로그인 코드 해시)
 ```
 
 ### KIS 호출에 관한 메모

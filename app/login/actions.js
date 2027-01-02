@@ -1,13 +1,8 @@
 "use server";
 
 import { headers } from "next/headers";
+import { isAllowedEmail } from "@/lib/allowed-emails";
 import { createClient } from "@/lib/supabase/server";
-
-const allowed = () =>
-  (process.env.ALLOWED_EMAILS || "")
-    .split(",")
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
 
 async function siteOrigin() {
   if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
@@ -22,8 +17,7 @@ export async function sendLoginLink(_prev, formData) {
   const email = String(formData.get("email") || "").trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "이메일 주소를 확인하세요" };
 
-  const list = allowed();
-  if (list.length && !list.includes(email)) return { error: "허용되지 않은 이메일입니다" };
+  if (!isAllowedEmail(email)) return { error: "허용되지 않은 이메일입니다" };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithOtp({

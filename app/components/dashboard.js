@@ -7,6 +7,7 @@ import QuoteCard from "./quote-card";
 import BriefingCard from "./briefing-card";
 import WatchlistEditor from "./watchlist-editor";
 import SwiftBarSettings from "./swiftbar-settings";
+import IphoneLogin from "./iphone-login";
 import LoginRequired from "./login-required";
 import styles from "./dashboard.module.css";
 import { IDLE_REFRESH_MS, onVisible, refreshDelayMs } from "@/lib/refresh";
@@ -40,6 +41,7 @@ export default function Dashboard({ guest = false, email, version }) {
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState(false);
   const [swiftbarOpen, setSwiftbarOpen] = useState(false);
+  const [iphoneOpen, setIphoneOpen] = useState(false);
   const router = useRouter();
 
   // 자동 갱신: 매 갱신이 끝나면 응답(장중 여부)으로 다음 주기를 정해 setTimeout을 건다.
@@ -169,6 +171,11 @@ export default function Dashboard({ guest = false, email, version }) {
           <button className={styles.btn} onClick={() => setSwiftbarOpen(true)}>
             메뉴바 연동
           </button>
+          {!guest && (
+            <button className={styles.btn} onClick={() => setIphoneOpen(true)}>
+              아이폰 연결
+            </button>
+          )}
           {guest ? (
             <Link className={styles.btn} href="/login">
               로그인
@@ -217,6 +224,7 @@ export default function Dashboard({ guest = false, email, version }) {
         />
       )}
       {!guest && swiftbarOpen && <SwiftBarSettings onClose={() => setSwiftbarOpen(false)} />}
+      {!guest && iphoneOpen && <IphoneLogin onClose={() => setIphoneOpen(false)} />}
     </main>
   );
 }
