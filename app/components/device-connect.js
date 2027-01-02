@@ -6,16 +6,39 @@ import styles from "./dashboard.module.css";
 const formatDate = (iso) =>
   new Date(iso).toLocaleString("ko-KR", { year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
 
+// 일회용 코드로 연결하는 기기 종류. 코드는 같고(/api/login-code) 기기 목록과 안내만 다르다.
+const KINDS = {
+  // 홈화면 앱 로그인 (#80)
+  iphone: {
+    title: "아이폰 연결",
+    api: "/api/login-devices",
+    help: "아이폰 홈화면의 Briefo 앱에서 로그인 화면을 열고 아래 코드를 입력하세요.",
+    warning: "이 코드를 입력한 기기는 내 계정으로 로그인됩니다.",
+    revoked: "최대 1시간 안에 그 기기에서 로그아웃됩니다.",
+    empty: "아직 없습니다. 이 목록이 생기기 전에 연결한 기기는 다시 연결해야 나타납니다.",
+  },
+  // 홈 화면 위젯 (#82)
+  android: {
+    title: "안드로이드 위젯 연결",
+    api: "/api/widget-devices",
+    help: "안드로이드의 Briefo 앱을 열고 아래 코드를 입력하세요.",
+    warning: "이 코드를 입력한 기기에서 내 관심종목을 볼 수 있습니다.",
+    revoked: "그 기기의 위젯에서는 더 이상 시세를 가져오지 못합니다.",
+    empty: "아직 없습니다.",
+  },
+};
+
 /** 일회용 코드로 연결한 내 기기 목록 */
-export async function fetchDevices() {
-  const res = await fetch("/api/login-devices", { cache: "no-store" });
+export async function fetchDevices(kind) {
+  const res = await fetch(KINDS[kind].api, { cache: "no-store" });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
   return body.devices;
 }
 
-/** 아이폰 홈화면 앱에 입력할 일회용 로그인 코드 발급과 연결된 기기 목록 (#80) */
-export default function IphoneLogin({ onBack, onClose }) {
+/** 기기에 입력할 일회용 코드 발급과 연결된 기기 목록. kind: iphone | android */
+export default function DeviceConnect({ kind, onBack, onClose }) {
+  const text = KINDS[kind];
   const [issued, setIssued] = useState(null); // { code, until }
   const [left, setLeft] = useState(0); // 남은 초
   const [busy, setBusy] = useState(false);
@@ -25,7 +48,7 @@ export default function IphoneLogin({ onBack, onClose }) {
   useEffect(() => {
     let active = true;
     const load = () =>
-      fetchDevices()
+      fetchDevices(kind)
         .then((list) => active && setDevices(list))
         .catch((e) => active && setError(`기기 목록을 불러오지 못했습니다: ${e.message}`));
     load();
@@ -37,7 +60,7 @@ export default function IphoneLogin({ onBack, onClose }) {
       clearInterval(timer);
       clearTimeout(stop);
     };
-  }, [issued]);
+  }, [issued, kind]);
 
   useEffect(() => {
     if (!issued) return;
@@ -62,11 +85,11 @@ export default function IphoneLogin({ onBack, onClose }) {
   }
 
   async function disconnect(device) {
-    if (!window.confirm(`${device.name}(${formatDate(device.connectedAt)} 연결)의 연결을 해제할까요? 최대 1시간 안에 그 기기에서 로그아웃됩니다.`)) return;
+    if (!window.confirm(`${device.name}(${formatDate(device.connectedAt)} 연결)의 연결을 해제할까요? ${text.revoked}`)) return;
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/login-devices?id=${encodeURIComponent(device.id)}`, { method: "DELETE" });
+      const res = await fetch(`${text.api}?id=${encodeURIComponent(device.id)}`, { method: "DELETE" });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         throw new Error(body.error || `HTTP ${res.status}`);
@@ -86,11 +109,11 @@ export default function IphoneLogin({ onBack, onClose }) {
         className={styles.modal}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="iphone-login-title"
+        aria-labelledby="device-connect-title"
         onClick={(e) => e.stopPropagation()}
       >
         <div className={styles.modalHead}>
-          <h2 id="iphone-login-title">아이폰 연결</h2>
+          <h2 id="device-connect-title">{text.title}</h2>
           <div>
             <button className={styles.btnGhost} onClick={onBack} disabled={busy}>
               뒤로
@@ -102,7 +125,7 @@ export default function IphoneLogin({ onBack, onClose }) {
         </div>
 
         <p className={styles.tokenHelp}>
-          아이폰 홈화면의 Briefo 앱에서 로그인 화면을 열고 아래 코드를 입력하세요. 코드는 5분 동안 한 번만 쓸 수 있습니다.
+          {text.help} 코드는 5분 동안 한 번만 쓸 수 있습니다.
         </p>
         {active && (
           <>
@@ -113,7 +136,7 @@ export default function IphoneLogin({ onBack, onClose }) {
           </>
         )}
         {issued && !active && <p className={styles.tokenStatus}>코드가 만료되었습니다. 새 코드를 만드세요.</p>}
-        <p className={styles.tokenHelp}>이 코드를 입력한 기기는 내 계정으로 로그인됩니다. 다른 사람에게 알려주지 마세요.</p>
+        <p className={styles.tokenHelp}>{text.warning} 다른 사람에게 알려주지 마세요.</p>
         {error && (
           <p className={styles.tokenError} role="alert">
             {error}
@@ -129,7 +152,7 @@ export default function IphoneLogin({ onBack, onClose }) {
         <h3 className={styles.deviceTitle}>연결된 기기{devices?.length ? ` ${devices.length}대` : ""}</h3>
         {!devices && !error && <p className={styles.tokenHelp}>불러오는 중…</p>}
         {devices?.length === 0 && (
-          <p className={styles.tokenHelp}>아직 없습니다. 이 목록이 생기기 전에 연결한 기기는 다시 연결해야 나타납니다.</p>
+          <p className={styles.tokenHelp}>{text.empty}</p>
         )}
         {devices?.length > 0 && (
           <ul className={styles.list}>
