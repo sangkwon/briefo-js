@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import styles from "./dashboard.module.css";
 
-export default function SwiftBarSettings({ onClose }) {
+export default function SwiftBarSettings({ onBack, onClose }) {
   const [configured, setConfigured] = useState(false);
   const [createdAt, setCreatedAt] = useState(null);
   const [token, setToken] = useState(null);
@@ -95,9 +95,14 @@ export default function SwiftBarSettings({ onClose }) {
       >
         <div className={styles.modalHead}>
           <h2 id="swiftbar-title">메뉴바 연동</h2>
-          <button className={styles.btnGhost} onClick={onClose} disabled={busy}>
-            닫기
-          </button>
+          <div>
+            <button className={styles.btnGhost} onClick={onBack} disabled={busy}>
+              뒤로
+            </button>
+            <button className={styles.btnGhost} onClick={onClose} disabled={busy}>
+              닫기
+            </button>
+          </div>
         </div>
 
         <p className={styles.tokenHelp}>

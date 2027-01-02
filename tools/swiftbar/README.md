@@ -27,11 +27,11 @@ SwiftBar 메뉴의 **Refresh All** 을 누르면 바로 나타납니다. 파일 
 | 환경변수 | 기본값 | 뜻 |
 | --- | --- | --- |
 | `BRIEFO_URL` | `https://briefo-js.vercel.app` | Briefo 주소 (로컬 개발: `http://localhost:3000`) |
-| `BRIEFO_TOKEN` | – | Briefo 대시보드의 **메뉴바 연동**에서 발급한 읽기 전용 토큰 |
+| `BRIEFO_TOKEN` | – | Briefo 대시보드의 **연동 → macOS 메뉴바**에서 발급한 읽기 전용 토큰 |
 | `BRIEFO_MENUBAR` | `KOSPI;S&P 500` | 메뉴바에 보일 항목 이름 또는 심볼, `;` 구분 (예: `KOSPI;삼성전자;S&P 500;NVDA`) |
 
 SwiftBar 는 플러그인 메뉴의 환경변수 설정(`swiftbar.environment`)에서 바꿀 수 있습니다.
-먼저 Briefo 대시보드의 **메뉴바 연동 → 토큰 만들기**를 누르고, 복사한 값을 플러그인의 `BRIEFO_TOKEN` 변수에 넣으세요. 토큰은 비밀번호처럼 취급하고 공유하지 마세요. 대시보드에서 토큰을 폐기하거나 재발급할 수 있습니다.
+먼저 Briefo 대시보드의 **연동 → macOS 메뉴바 → 토큰 만들기**를 누르고, 복사한 값을 플러그인의 `BRIEFO_TOKEN` 변수에 넣으세요. 토큰은 비밀번호처럼 취급하고 공유하지 마세요. 대시보드에서 토큰을 폐기하거나 재발급할 수 있습니다.
 
 터미널에서 출력만 확인하려면 토큰도 환경변수로 전달합니다:
 
@@ -49,4 +49,4 @@ xbar 는 라이트/다크 두 가지 색 지정(`color=라이트,다크`)을 지
 
 - 메뉴바에 아무것도 안 뜨거나 `env: node: No such file or directory` 가 보이면, 앱이 셸의 PATH 를 못 읽은 것입니다.
   첫 줄을 `#!/opt/homebrew/bin/node` 처럼 `which node` 결과의 절대 경로로 바꾸세요.
-- 메뉴바 토큰 오류가 보이면 대시보드의 **메뉴바 연동**에서 토큰을 재발급하고 SwiftBar 변수도 갱신하세요.
+- 메뉴바 토큰 오류가 보이면 대시보드의 **연동 → macOS 메뉴바**에서 토큰을 재발급하고 SwiftBar 변수도 갱신하세요.

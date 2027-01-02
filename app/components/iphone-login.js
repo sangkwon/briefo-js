@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import styles from "./dashboard.module.css";
 
 /** 아이폰 홈화면 앱에 입력할 일회용 로그인 코드 발급 창 (#80) */
-export default function IphoneLogin({ onClose }) {
+export default function IphoneLogin({ onBack, onClose }) {
   const [issued, setIssued] = useState(null); // { code, until }
   const [left, setLeft] = useState(0); // 남은 초
   const [busy, setBusy] = useState(false);
@@ -44,9 +44,14 @@ export default function IphoneLogin({ onClose }) {
       >
         <div className={styles.modalHead}>
           <h2 id="iphone-login-title">아이폰 연결</h2>
-          <button className={styles.btnGhost} onClick={onClose} disabled={busy}>
-            닫기
-          </button>
+          <div>
+            <button className={styles.btnGhost} onClick={onBack} disabled={busy}>
+              뒤로
+            </button>
+            <button className={styles.btnGhost} onClick={onClose} disabled={busy}>
+              닫기
+            </button>
+          </div>
         </div>
 
         <p className={styles.tokenHelp}>

@@ -107,7 +107,7 @@ function renderError(message) {
 
 async function main() {
   try {
-    if (!TOKEN) throw new Error("대시보드의 메뉴바 연동에서 토큰을 만들어 BRIEFO_TOKEN에 설정하세요");
+    if (!TOKEN) throw new Error("대시보드의 연동 → macOS 메뉴바에서 토큰을 만들어 BRIEFO_TOKEN에 설정하세요");
     const res = await fetch(`${BASE}/api/menubar`, {
       headers: { authorization: `Bearer ${TOKEN}` },
       signal: AbortSignal.timeout(20_000),

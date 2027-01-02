@@ -20,7 +20,7 @@ async function LoginBody({ searchParams }) {
         </section>
         <section className={styles.byCode}>
           <p className={styles.sub}>
-            아이폰 홈화면 앱이라면 코드로 로그인하세요. 컴퓨터에서 로그인한 Briefo의 &quot;아이폰 연결&quot;을 누르면 코드가 나옵니다.
+            아이폰 홈화면 앱이라면 코드로 로그인하세요. 컴퓨터에서 로그인한 Briefo에서 &quot;연동 → 아이폰&quot;을 누르면 코드가 나옵니다.
           </p>
           <CodeForm />
         </section>
