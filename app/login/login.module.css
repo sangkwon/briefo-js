@@ -1,8 +1,14 @@
 .wrap { max-width: 360px; margin: 18vh auto 0; padding: 0 20px; }
 .title { font-size: 28px; font-weight: 700; margin-bottom: 6px; }
-.sub { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
+.sub { color: var(--muted); font-size: 14px; line-height: 1.5; margin-bottom: 12px; }
+.methods { display: flex; flex-direction: column; gap: 28px; margin-top: 14px; }
+/* 홈화면 앱에서는 메일 링크가 앱으로 돌아오지 못하므로 코드 입력을 먼저 보여준다 (#80) */
+@media (display-mode: standalone) { .byCode { order: -1; } }
 .form { display: flex; flex-direction: column; gap: 10px; }
 .input { padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: inherit; font-size: 15px; }
+/* 16px 미만이면 iOS가 입력할 때 화면을 확대한다 */
+.codeInput { font-family: Menlo, monospace; font-size: 18px; letter-spacing: 0.12em; text-transform: uppercase; }
+.codeInput::placeholder { opacity: 0.5; }
 .button { padding: 10px 12px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font-size: 15px; cursor: pointer; }
 .button:disabled { opacity: 0.6; cursor: default; }
 .error { color: var(--down); font-size: 13px; }
