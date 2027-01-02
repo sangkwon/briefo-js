@@ -23,7 +23,7 @@
 - Safari(macOS Sonoma 이상): 파일 → "Dock에 추가"
 - 아이폰 Safari: 공유 → "홈 화면에 추가"
 
-아이폰 홈화면 앱은 Safari와 로그인 정보를 공유하지 않아 메일 링크로 로그인할 수 없습니다. 컴퓨터에서 로그인한 대시보드의 **연동 → 아이폰**에서 코드를 만들고, 8자리 코드를 앱의 로그인 화면에 입력하세요. 코드는 5분 동안 한 번만 쓸 수 있습니다.
+아이폰 홈화면 앱은 Safari와 로그인 정보를 공유하지 않아 메일 링크로 로그인할 수 없습니다. 컴퓨터에서 로그인한 대시보드의 **연동 → 아이폰**에서 코드를 만들고, 8자리 코드를 앱의 로그인 화면에 입력하세요. 코드는 5분 동안 한 번만 쓸 수 있습니다. 연결한 기기는 같은 창에서 보고 하나씩 해제할 수 있으며, 해제한 기기는 최대 1시간 안에 로그아웃됩니다.
 
 ### macOS 메뉴바 (SwiftBar)
 
@@ -42,6 +42,7 @@
 | `GET/POST/DELETE /api/swiftbar-token` | 로그인 | 개인 관심종목을 SwiftBar에서 읽을 수 있는 단일 읽기 전용 토큰 생성·상태 확인·폐기 |
 | `POST /api/login-code` | 로그인 | 아이폰 홈화면 앱용 일회용 로그인 코드 발급 (5분, 계정당 하나) |
 | `POST /api/login-code/redeem` | 일회용 코드 | 코드(`{code}`)를 로그인 세션 쿠키로 교환. 접속 주소마다 10분에 10번까지 |
+| `GET/DELETE /api/login-devices` | 로그인 | 일회용 코드로 로그인한 내 기기 목록 조회·연결 해제(`?id=`) |
 | `GET /api/menubar` | 메뉴바 토큰 | 토큰 소유자의 국내·미국 지수와 개인 관심종목을 평문으로 조회 |
 | `/manifest.webmanifest` | 없음 | 웹앱 매니페스트. Chrome "앱으로 설치"·Safari "Dock에 추가"로 독립 창 앱처럼 사용 |
 
@@ -58,7 +59,7 @@ lib/kis/parse.js     KIS 응답 → 공통 시세 형태 (테스트 대상)
 lib/market.js        카드 조립, 캐시
 lib/catalog.js       공통 섹션(지수·지표) 목록, 기본 관심종목
 tools/swiftbar       macOS 메뉴바 플러그인 (SwiftBar/xbar, /api/menubar 읽기 전용 토큰)
-supabase/migrations  DB 스키마 (관심종목, KIS 공유 토큰, 메뉴바 토큰 해시, 일회용 로그인 코드 해시)
+supabase/migrations  DB 스키마 (관심종목, KIS 공유 토큰, 메뉴바 토큰 해시, 일회용 로그인 코드 해시, 연결 기기)
 ```
 
 ### KIS 호출에 관한 메모

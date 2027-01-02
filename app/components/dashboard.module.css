@@ -56,6 +56,8 @@ a.card:hover { border-color: var(--accent); }
 .tokenRow { display: flex; gap: 8px; margin-bottom: 12px; }
 .tokenInput { flex: 1; width: 100%; font-family: Menlo, monospace; }
 .tokenActions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.deviceTitle { font-size: 14px; margin: 18px 0 8px; padding-top: 14px; border-top: 1px solid var(--border); }
+.deviceDate { flex: 1; color: var(--muted); font-size: 12px; }
 .loginCode { font-family: Menlo, monospace; font-size: 30px; font-weight: 600; letter-spacing: 0.08em; text-align: center; margin: 6px 0 4px; }
 .loginCodeTime { color: var(--muted); font-size: 13px; text-align: center; margin-bottom: 14px; }
 .tokenError { color: var(--up); font-size: 13px; margin-bottom: 8px; }
