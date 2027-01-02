@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // 커버리지 HTML 리포트 (npm run test:coverage)
     "coverage/**",
+    // 안드로이드 위젯 앱 (Kotlin)
+    "android/**",
   ]),
 ]);
 
