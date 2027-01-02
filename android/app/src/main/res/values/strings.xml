@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Briefo</string>
+    <string name="widget_name">Briefo 시세</string>
+    <string name="widget_description">지수와 관심종목 시세</string>
+    <string name="intro">대시보드의 연동 → 안드로이드 위젯에서 코드를 만들어 입력하세요. 내 관심종목이 위젯에 나타납니다.</string>
+    <string name="code_hint">코드 8자리</string>
+    <string name="connect">연결</string>
+    <string name="connecting">연결 중…</string>
+    <string name="open_dashboard">대시보드 열기</string>
+    <string name="connected">연결되었습니다. 홈 화면에 Briefo 위젯을 추가하세요. 15분쯤마다 갱신되고, 위젯의 새로고침 버튼으로 바로 갱신할 수 있습니다.</string>
+    <string name="add_widget">홈 화면에 위젯 추가</string>
+    <string name="disconnect">연결 해제</string>
+    <string name="disconnect_confirm">이 기기의 위젯 연결을 해제할까요?</string>
+    <string name="cancel">취소</string>
+    <string name="network_error">서버에 연결하지 못했습니다. 잠시 뒤 다시 시도하세요.</string>
+</resources>

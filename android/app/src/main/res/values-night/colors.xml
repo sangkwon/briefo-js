@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 연결 화면 색. app/globals.css 와 맞춘다. 위젯 색은 BriefoWidget.kt 에 있다 -->
+<resources>
+    <color name="bg">#0f1115</color>
+    <color name="text">#e6e8ec</color>
+    <color name="muted">#9aa1ad</color>
+    <color name="accent">#3b82f6</color>
+    <color name="up">#f04438</color>
+</resources>

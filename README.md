@@ -29,6 +29,10 @@
 
 [SwiftBar](https://github.com/swiftbar/SwiftBar)(또는 xbar) 플러그인으로 국내·미국 지수와 개인 관심종목을 항상 함께 표시합니다. 해외지수는 S&P 500, 나스닥 100, 다우존스이며 1분마다 갱신됩니다. 상승은 빨강, 하락은 파랑입니다. 설치와 토큰 설정은 [tools/swiftbar/README.md](tools/swiftbar/README.md)를 보세요.
 
+### 안드로이드 위젯
+
+홈 화면에서 코스피·S&P500·나스닥 100과 내 관심종목(가격, 등락률, 당일 그래프)을 봅니다. 15분쯤마다 갱신되고 새로고침 버튼으로 바로 갱신할 수 있습니다. 대시보드의 **연동 → 안드로이드 위젯**에서 만든 코드를 앱에 한 번 입력해 연결합니다. 빌드와 설치는 [android/README.md](android/README.md)를 보세요.
+
 ## 화면과 API
 
 | 경로 | 인증 | 내용 |
@@ -61,6 +65,7 @@ lib/kis/quotes.js    KIS 시세 API 래퍼 (국내/해외 현재가, 분봉, 일
 lib/kis/parse.js     KIS 응답 → 공통 시세 형태 (테스트 대상)
 lib/market.js        카드 조립, 캐시
 lib/catalog.js       공통 섹션(지수·지표) 목록, 기본 관심종목
+android              안드로이드 홈 화면 위젯 (Kotlin, Jetpack Glance, /api/widget 기기별 토큰)
 tools/swiftbar       macOS 메뉴바 플러그인 (SwiftBar/xbar, /api/menubar 읽기 전용 토큰)
 supabase/migrations  DB 스키마 (관심종목, KIS 공유 토큰, 메뉴바 토큰 해시, 일회용 로그인 코드 해시, 연결 기기, 위젯 토큰 해시)
 ```
