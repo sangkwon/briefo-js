@@ -208,7 +208,7 @@ export default function WatchlistEditor({ onClose }) {
 
   return (
     <div className={styles.overlay} onClick={() => onClose(changed)}>
-      <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
+      <div className={styles.modal} role="dialog" aria-modal="true" aria-label="관심종목 편집" onClick={(e) => e.stopPropagation()}>
         <div className={styles.modalHead}>
           <h2>관심종목</h2>
           <button className={styles.btnGhost} onClick={() => onClose(changed)}>

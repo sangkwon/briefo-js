@@ -6,10 +6,11 @@ import { useRouter } from "next/navigation";
 import QuoteCard from "./quote-card";
 import BriefingCard from "./briefing-card";
 import WatchlistEditor from "./watchlist-editor";
-import SwiftBarSettings from "./swiftbar-settings";
-import IphoneLogin from "./iphone-login";
+import Connections from "./connections";
 import LoginRequired from "./login-required";
+import { usePullRefresh } from "./use-pull-refresh";
 import styles from "./dashboard.module.css";
+import { PULL_TRIGGER_PX } from "@/lib/pull-refresh";
 import { IDLE_REFRESH_MS, onVisible, refreshDelayMs } from "@/lib/refresh";
 
 const SECTIONS = [
@@ -31,7 +32,7 @@ const moverIds = (data) =>
     .sort()
     .join(",");
 
-/** guest: 로그아웃 상태. 공용 지수·지표만 읽기 전용으로 보여주고, 관심종목 편집·메뉴바 연동을 누르면 로그인을 안내한다 (#42) */
+/** guest: 로그아웃 상태. 공용 지수·지표만 읽기 전용으로 보여주고, 관심종목 편집·연동을 누르면 로그인을 안내한다 (#42) */
 export default function Dashboard({ guest = false, email, version }) {
   const [data, setData] = useState(null);
   const [reasons, setReasons] = useState({});
@@ -40,8 +41,7 @@ export default function Dashboard({ guest = false, email, version }) {
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [swiftbarOpen, setSwiftbarOpen] = useState(false);
-  const [iphoneOpen, setIphoneOpen] = useState(false);
+  const [linking, setLinking] = useState(false);
   const router = useRouter();
 
   // 자동 갱신: 매 갱신이 끝나면 응답(장중 여부)으로 다음 주기를 정해 setTimeout을 건다.
@@ -149,8 +149,15 @@ export default function Dashboard({ guest = false, email, version }) {
     };
   }, [load, schedule]);
 
+  const pull = usePullRefresh(() => !loading && load());
+
   return (
     <main className={styles.wrap}>
+      {pull > 0 && (
+        <div className={styles.pull} style={{ height: pull }} aria-hidden="true">
+          {pull >= PULL_TRIGGER_PX ? "놓으면 새로고침" : "당겨서 새로고침"}
+        </div>
+      )}
       <header className={styles.top}>
         <div className={styles.brand}>
           <h1 className={styles.logo}>Briefo</h1>
@@ -161,21 +168,17 @@ export default function Dashboard({ guest = false, email, version }) {
           )}
         </div>
         <div className={styles.meta}>
-          {data && <span className="num">{new Date(data.asOf).toLocaleTimeString("ko-KR")} 기준</span>}
-          <button className={styles.btn} onClick={load} disabled={loading}>
-            {loading ? "갱신 중…" : "새로고침"}
-          </button>
+          {(data || error) && (
+            <button className={`${styles.asOf} num`} onClick={load} disabled={loading} title="눌러서 새로고침">
+              {loading ? "갱신 중…" : data ? `${new Date(data.asOf).toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })} 기준` : "다시 시도"}
+            </button>
+          )}
           <button className={styles.btn} onClick={() => setEditing(true)}>
             관심종목 편집
           </button>
-          <button className={styles.btn} onClick={() => setSwiftbarOpen(true)}>
-            메뉴바 연동
+          <button className={styles.btn} onClick={() => setLinking(true)}>
+            연동
           </button>
-          {!guest && (
-            <button className={styles.btn} onClick={() => setIphoneOpen(true)}>
-              아이폰 연결
-            </button>
-          )}
           {guest ? (
             <Link className={styles.btn} href="/login">
               로그인
@@ -214,7 +217,7 @@ export default function Dashboard({ guest = false, email, version }) {
         )}
 
       {guest && editing && <LoginRequired feature="관심종목 편집" onClose={() => setEditing(false)} />}
-      {guest && swiftbarOpen && <LoginRequired feature="메뉴바 연동" onClose={() => setSwiftbarOpen(false)} />}
+      {guest && linking && <LoginRequired feature="연동" onClose={() => setLinking(false)} />}
       {!guest && editing && (
         <WatchlistEditor
           onClose={(changed) => {
@@ -223,8 +226,7 @@ export default function Dashboard({ guest = false, email, version }) {
           }}
         />
       )}
-      {!guest && swiftbarOpen && <SwiftBarSettings onClose={() => setSwiftbarOpen(false)} />}
-      {!guest && iphoneOpen && <IphoneLogin onClose={() => setIphoneOpen(false)} />}
+      {!guest && linking && <Connections onClose={() => setLinking(false)} />}
     </main>
   );
 }

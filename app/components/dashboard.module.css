@@ -7,6 +7,15 @@
 .btn { white-space: nowrap; padding: 6px 12px; border: 1px solid var(--border); background: var(--card); color: var(--text); border-radius: 8px; cursor: pointer; font-size: 13px; }
 .btn:disabled { opacity: 0.6; cursor: default; }
 .btnGhost { padding: 6px 10px; border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 13px; }
+.asOf { padding: 6px 4px; border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 13px; }
+.asOf:hover:not(:disabled) { color: var(--text); text-decoration: underline; }
+.asOf:disabled { cursor: default; }
+.pull { display: flex; align-items: center; justify-content: center; overflow: hidden; color: var(--muted); font-size: 13px; }
+.linkList { display: flex; flex-direction: column; gap: 8px; }
+.linkItem { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text); text-align: left; cursor: pointer; }
+.linkItem:hover { border-color: var(--accent); }
+.linkName { font-size: 14px; font-weight: 600; }
+.linkStatus { color: var(--muted); font-size: 13px; }
 .banner { padding: 10px 14px; border-radius: 8px; background: color-mix(in srgb, var(--up) 12%, transparent); color: var(--up); margin-bottom: 16px; font-size: 14px; }
 .guestNote { color: var(--muted); font-size: 13px; margin-bottom: 18px; }
 .loading { color: var(--muted); font-size: 14px; padding: 12px 0; }
