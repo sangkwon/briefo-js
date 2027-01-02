@@ -1,22 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import IphoneLogin, { fetchDevices } from "./iphone-login";
+import DeviceConnect, { fetchDevices } from "./device-connect";
 import SwiftBarSettings from "./swiftbar-settings";
 import styles from "./dashboard.module.css";
 
-/** [연동] 창: 메뉴바와 아이폰 중에서 고른다 */
+/** [연동] 창: 메뉴바, 아이폰, 안드로이드 위젯 중에서 고른다 */
 export default function Connections({ onClose }) {
   const [view, setView] = useState("menu");
   const back = () => setView("menu");
   if (view === "menubar") return <SwiftBarSettings onBack={back} onClose={onClose} />;
-  if (view === "iphone") return <IphoneLogin onBack={back} onClose={onClose} />;
+  if (view === "iphone" || view === "android") return <DeviceConnect kind={view} onBack={back} onClose={onClose} />;
   return <Menu onSelect={setView} onClose={onClose} />;
 }
 
 function Menu({ onSelect, onClose }) {
   const [menubar, setMenubar] = useState("확인 중…");
   const [iphone, setIphone] = useState("확인 중…");
+  const [android, setAndroid] = useState("확인 중…");
 
   useEffect(() => {
     let active = true;
@@ -32,9 +33,11 @@ function Menu({ onSelect, onClose }) {
         );
       })
       .catch(() => active && setMenubar("상태를 확인하지 못했습니다"));
-    fetchDevices()
-      .then((devices) => active && setIphone(devices.length ? `${devices.length}대 연결됨` : "연결된 기기 없음"))
-      .catch(() => active && setIphone("상태를 확인하지 못했습니다"));
+    for (const [kind, setStatus] of [["iphone", setIphone], ["android", setAndroid]]) {
+      fetchDevices(kind)
+        .then((devices) => active && setStatus(devices.length ? `${devices.length}대 연결됨` : "연결된 기기 없음"))
+        .catch(() => active && setStatus("상태를 확인하지 못했습니다"));
+    }
     return () => {
       active = false;
     };
@@ -63,6 +66,10 @@ function Menu({ onSelect, onClose }) {
           <button className={styles.linkItem} onClick={() => onSelect("iphone")}>
             <span className={styles.linkName}>아이폰</span>
             <span className={styles.linkStatus}>{iphone}</span>
+          </button>
+          <button className={styles.linkItem} onClick={() => onSelect("android")}>
+            <span className={styles.linkName}>안드로이드 위젯</span>
+            <span className={styles.linkStatus}>{android}</span>
           </button>
         </div>
       </section>

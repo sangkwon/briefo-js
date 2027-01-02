@@ -43,6 +43,9 @@
 | `POST /api/login-code` | 로그인 | 아이폰 홈화면 앱용 일회용 로그인 코드 발급 (5분, 계정당 하나) |
 | `POST /api/login-code/redeem` | 일회용 코드 | 코드(`{code}`)를 로그인 세션 쿠키로 교환. 접속 주소마다 10분에 10번까지 |
 | `GET/DELETE /api/login-devices` | 로그인 | 일회용 코드로 로그인한 내 기기 목록 조회·연결 해제(`?id=`) |
+| `POST /api/widget/connect` | 일회용 코드 | 코드(`{code, name}`)를 이 기기의 안드로이드 위젯 토큰으로 교환. 시도 제한은 로그인 코드와 같이 센다 |
+| `GET/DELETE /api/widget` | 위젯 토큰 | 위젯용 JSON(코스피·S&P 500·나스닥 100, 관심종목과 당일 그래프) 조회, 이 기기의 연결 해제 |
+| `GET/DELETE /api/widget-devices` | 로그인 | 위젯을 연결한 내 기기 목록 조회·연결 해제(`?id=`) |
 | `GET /api/menubar` | 메뉴바 토큰 | 토큰 소유자의 국내·미국 지수와 개인 관심종목을 평문으로 조회 |
 | `/manifest.webmanifest` | 없음 | 웹앱 매니페스트. Chrome "앱으로 설치"·Safari "Dock에 추가"로 독립 창 앱처럼 사용 |
 
@@ -59,7 +62,7 @@ lib/kis/parse.js     KIS 응답 → 공통 시세 형태 (테스트 대상)
 lib/market.js        카드 조립, 캐시
 lib/catalog.js       공통 섹션(지수·지표) 목록, 기본 관심종목
 tools/swiftbar       macOS 메뉴바 플러그인 (SwiftBar/xbar, /api/menubar 읽기 전용 토큰)
-supabase/migrations  DB 스키마 (관심종목, KIS 공유 토큰, 메뉴바 토큰 해시, 일회용 로그인 코드 해시, 연결 기기)
+supabase/migrations  DB 스키마 (관심종목, KIS 공유 토큰, 메뉴바 토큰 해시, 일회용 로그인 코드 해시, 연결 기기, 위젯 토큰 해시)
 ```
 
 ### KIS 호출에 관한 메모
