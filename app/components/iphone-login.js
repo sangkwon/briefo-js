@@ -3,12 +3,41 @@
 import { useEffect, useState } from "react";
 import styles from "./dashboard.module.css";
 
-/** 아이폰 홈화면 앱에 입력할 일회용 로그인 코드 발급 창 (#80) */
+const formatDate = (iso) =>
+  new Date(iso).toLocaleString("ko-KR", { year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+/** 일회용 코드로 연결한 내 기기 목록 */
+export async function fetchDevices() {
+  const res = await fetch("/api/login-devices", { cache: "no-store" });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+  return body.devices;
+}
+
+/** 아이폰 홈화면 앱에 입력할 일회용 로그인 코드 발급과 연결된 기기 목록 (#80) */
 export default function IphoneLogin({ onBack, onClose }) {
   const [issued, setIssued] = useState(null); // { code, until }
   const [left, setLeft] = useState(0); // 남은 초
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const [devices, setDevices] = useState(null); // null: 불러오는 중
+
+  useEffect(() => {
+    let active = true;
+    const load = () =>
+      fetchDevices()
+        .then((list) => active && setDevices(list))
+        .catch((e) => active && setError(`기기 목록을 불러오지 못했습니다: ${e.message}`));
+    load();
+    // 코드를 보여주는 동안에는 새로 연결된 기기가 바로 나타나게 다시 읽는다
+    const timer = issued ? setInterval(load, 5000) : null;
+    const stop = issued ? setTimeout(() => clearInterval(timer), issued.until - Date.now()) : null;
+    return () => {
+      active = false;
+      clearInterval(timer);
+      clearTimeout(stop);
+    };
+  }, [issued]);
 
   useEffect(() => {
     if (!issued) return;
@@ -25,6 +54,24 @@ export default function IphoneLogin({ onBack, onClose }) {
       if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
       setIssued({ code: body.code, until: Date.now() + body.expiresInMs });
       setLeft(Math.ceil(body.expiresInMs / 1000));
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function disconnect(device) {
+    if (!window.confirm(`${device.name}(${formatDate(device.connectedAt)} 연결)의 연결을 해제할까요? 최대 1시간 안에 그 기기에서 로그아웃됩니다.`)) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/login-devices?id=${encodeURIComponent(device.id)}`, { method: "DELETE" });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error || `HTTP ${res.status}`);
+      }
+      setDevices((list) => list.filter((d) => d.id !== device.id));
     } catch (e) {
       setError(e.message);
     } finally {
@@ -75,9 +122,32 @@ export default function IphoneLogin({ onBack, onClose }) {
 
         <div className={styles.tokenActions}>
           <button className={styles.btn} onClick={createCode} disabled={busy}>
-            {busy ? "만드는 중…" : issued ? "새 코드 만들기" : "코드 만들기"}
+            {busy ? "처리 중…" : issued ? "새 코드 만들기" : "코드 만들기"}
           </button>
         </div>
+
+        <h3 className={styles.deviceTitle}>연결된 기기{devices?.length ? ` ${devices.length}대` : ""}</h3>
+        {!devices && !error && <p className={styles.tokenHelp}>불러오는 중…</p>}
+        {devices?.length === 0 && (
+          <p className={styles.tokenHelp}>아직 없습니다. 이 목록이 생기기 전에 연결한 기기는 다시 연결해야 나타납니다.</p>
+        )}
+        {devices?.length > 0 && (
+          <ul className={styles.list}>
+            {devices.map((d) => (
+              <li key={d.id} className={styles.listItem}>
+                <span>{d.name}</span>
+                <span className={`${styles.deviceDate} num`}>{formatDate(d.connectedAt)} 연결</span>
+                {d.current ? (
+                  <span className={styles.badge}>이 기기</span>
+                ) : (
+                  <button className={styles.btnGhost} onClick={() => disconnect(d)} disabled={busy}>
+                    해제
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import IphoneLogin from "./iphone-login";
+import IphoneLogin, { fetchDevices } from "./iphone-login";
 import SwiftBarSettings from "./swiftbar-settings";
 import styles from "./dashboard.module.css";
 
@@ -16,6 +16,7 @@ export default function Connections({ onClose }) {
 
 function Menu({ onSelect, onClose }) {
   const [menubar, setMenubar] = useState("확인 중…");
+  const [iphone, setIphone] = useState("확인 중…");
 
   useEffect(() => {
     let active = true;
@@ -31,6 +32,9 @@ function Menu({ onSelect, onClose }) {
         );
       })
       .catch(() => active && setMenubar("상태를 확인하지 못했습니다"));
+    fetchDevices()
+      .then((devices) => active && setIphone(devices.length ? `${devices.length}대 연결됨` : "연결된 기기 없음"))
+      .catch(() => active && setIphone("상태를 확인하지 못했습니다"));
     return () => {
       active = false;
     };
@@ -58,7 +62,7 @@ function Menu({ onSelect, onClose }) {
           </button>
           <button className={styles.linkItem} onClick={() => onSelect("iphone")}>
             <span className={styles.linkName}>아이폰</span>
-            <span className={styles.linkStatus}>홈화면 앱 로그인 코드 만들기</span>
+            <span className={styles.linkStatus}>{iphone}</span>
           </button>
         </div>
       </section>

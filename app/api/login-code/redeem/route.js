@@ -3,6 +3,7 @@ import { adminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { isAllowedEmail } from "@/lib/allowed-emails";
 import { hashLoginCode, hashLoginIp, normalizeLoginCode } from "@/lib/login-code";
+import { deviceName } from "@/lib/login-device";
 import { readJsonObject } from "@/lib/request";
 
 const fail = (status, error) => Response.json({ error }, { status, headers: { "cache-control": "no-store" } });
@@ -41,6 +42,21 @@ export async function POST(request) {
     type: "email",
   });
   if (verifyError) throw verifyError;
+
+  // 세션은 서버가 만들어 auth.sessions의 User-Agent가 기기와 다르므로, 연결 기기를 따로 기록한다
+  const { data: session, error: claimsError } = await supabase.auth.getClaims();
+  const { error: deviceError } = claimsError
+    ? { error: claimsError }
+    : await admin.from("login_devices").insert({
+        session_id: session.claims.session_id,
+        user_id: data.owner_id,
+        name: deviceName(request.headers.get("user-agent")),
+      });
+  if (deviceError) {
+    // 목록에 없어 해제할 수 없는 세션은 남기지 않는다
+    await supabase.auth.signOut({ scope: "local" });
+    throw deviceError;
+  }
 
   return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
 }
